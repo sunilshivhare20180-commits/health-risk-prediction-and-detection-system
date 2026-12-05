@@ -1,0 +1,660 @@
+{
+  "heart": {
+    "condition_id": "heart",
+    "condition_name": "Heart Disease",
+    "features": [
+      "age",
+      "gender",
+      "chest_pain",
+      "systolic",
+      "diastolic",
+      "cholesterol",
+      "max_heart_rate",
+      "exercise_angina",
+      "st_depression",
+      "smoking",
+      "family_history"
+    ],
+    "metrics": {
+      "Logistic Regression": {
+        "accuracy": 80.0,
+        "precision": 76.19,
+        "recall": 59.26,
+        "f1_score": 66.67,
+        "selection_cv_f1": 58.65,
+        "selection_cv_recall": 51.22,
+        "confusion_matrix": [
+          [
+            144,
+            15
+          ],
+          [
+            33,
+            48
+          ]
+        ]
+      },
+      "Decision Tree": {
+        "accuracy": 68.75,
+        "precision": 55.17,
+        "recall": 39.51,
+        "f1_score": 46.04,
+        "selection_cv_f1": 39.74,
+        "selection_cv_recall": 33.0,
+        "confusion_matrix": [
+          [
+            133,
+            26
+          ],
+          [
+            49,
+            32
+          ]
+        ]
+      },
+      "Random Forest (Ensemble)": {
+        "accuracy": 75.42,
+        "precision": 71.15,
+        "recall": 45.68,
+        "f1_score": 55.64,
+        "selection_cv_f1": 44.79,
+        "selection_cv_recall": 33.63,
+        "confusion_matrix": [
+          [
+            144,
+            15
+          ],
+          [
+            44,
+            37
+          ]
+        ]
+      }
+    },
+    "champion_model": "Logistic Regression",
+    "selection_metric": "5-fold stratified training CV mean F1 (mean recall tie-breaker)",
+    "selection_cv_f1": 58.65,
+    "selection_cv_recall": 51.22,
+    "feature_importances": [
+      {
+        "feature": "st_depression",
+        "importance": 17.54
+      },
+      {
+        "feature": "chest_pain",
+        "importance": 15.46
+      },
+      {
+        "feature": "cholesterol",
+        "importance": 12.47
+      },
+      {
+        "feature": "family_history",
+        "importance": 9.64
+      },
+      {
+        "feature": "max_heart_rate",
+        "importance": 9.5
+      },
+      {
+        "feature": "systolic",
+        "importance": 8.7
+      },
+      {
+        "feature": "smoking",
+        "importance": 8.1
+      },
+      {
+        "feature": "exercise_angina",
+        "importance": 7.24
+      },
+      {
+        "feature": "age",
+        "importance": 6.79
+      },
+      {
+        "feature": "gender",
+        "importance": 3.74
+      },
+      {
+        "feature": "diastolic",
+        "importance": 0.83
+      }
+    ]
+  },
+  "diabetes": {
+    "condition_id": "diabetes",
+    "condition_name": "Type-2 Diabetes",
+    "features": [
+      "age",
+      "gender",
+      "bmi",
+      "glucose",
+      "hba1c",
+      "activity",
+      "symptoms",
+      "family_history"
+    ],
+    "metrics": {
+      "Logistic Regression": {
+        "accuracy": 92.08,
+        "precision": 55.56,
+        "recall": 25.0,
+        "f1_score": 34.48,
+        "selection_cv_f1": 28.51,
+        "selection_cv_recall": 19.49,
+        "confusion_matrix": [
+          [
+            216,
+            4
+          ],
+          [
+            15,
+            5
+          ]
+        ]
+      },
+      "Decision Tree": {
+        "accuracy": 89.17,
+        "precision": 33.33,
+        "recall": 30.0,
+        "f1_score": 31.58,
+        "selection_cv_f1": 27.41,
+        "selection_cv_recall": 21.84,
+        "confusion_matrix": [
+          [
+            208,
+            12
+          ],
+          [
+            14,
+            6
+          ]
+        ]
+      },
+      "Random Forest (Ensemble)": {
+        "accuracy": 92.92,
+        "precision": 100.0,
+        "recall": 15.0,
+        "f1_score": 26.09,
+        "selection_cv_f1": 8.32,
+        "selection_cv_recall": 4.78,
+        "confusion_matrix": [
+          [
+            220,
+            0
+          ],
+          [
+            17,
+            3
+          ]
+        ]
+      }
+    },
+    "champion_model": "Logistic Regression",
+    "selection_metric": "5-fold stratified training CV mean F1 (mean recall tie-breaker)",
+    "selection_cv_f1": 28.51,
+    "selection_cv_recall": 19.49,
+    "feature_importances": [
+      {
+        "feature": "glucose",
+        "importance": 26.32
+      },
+      {
+        "feature": "hba1c",
+        "importance": 22.23
+      },
+      {
+        "feature": "symptoms",
+        "importance": 15.84
+      },
+      {
+        "feature": "age",
+        "importance": 13.35
+      },
+      {
+        "feature": "bmi",
+        "importance": 10.27
+      },
+      {
+        "feature": "activity",
+        "importance": 5.55
+      },
+      {
+        "feature": "family_history",
+        "importance": 3.78
+      },
+      {
+        "feature": "gender",
+        "importance": 2.66
+      }
+    ]
+  },
+  "hypertension": {
+    "condition_id": "hypertension",
+    "condition_name": "Hypertension",
+    "features": [
+      "age",
+      "systolic",
+      "diastolic",
+      "heart_rate",
+      "salt_intake",
+      "stress",
+      "sleep_hours",
+      "family_history"
+    ],
+    "metrics": {
+      "Logistic Regression": {
+        "accuracy": 87.5,
+        "precision": 100.0,
+        "recall": 6.25,
+        "f1_score": 11.76,
+        "selection_cv_f1": 1.48,
+        "selection_cv_recall": 0.77,
+        "confusion_matrix": [
+          [
+            208,
+            0
+          ],
+          [
+            30,
+            2
+          ]
+        ]
+      },
+      "Decision Tree": {
+        "accuracy": 86.67,
+        "precision": 50.0,
+        "recall": 6.25,
+        "f1_score": 11.11,
+        "selection_cv_f1": 10.02,
+        "selection_cv_recall": 6.25,
+        "confusion_matrix": [
+          [
+            206,
+            2
+          ],
+          [
+            30,
+            2
+          ]
+        ]
+      },
+      "Random Forest (Ensemble)": {
+        "accuracy": 86.67,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "selection_cv_f1": 4.5,
+        "selection_cv_recall": 2.34,
+        "confusion_matrix": [
+          [
+            208,
+            0
+          ],
+          [
+            32,
+            0
+          ]
+        ]
+      }
+    },
+    "champion_model": "Decision Tree",
+    "selection_metric": "5-fold stratified training CV mean F1 (mean recall tie-breaker)",
+    "selection_cv_f1": 10.02,
+    "selection_cv_recall": 6.25,
+    "feature_importances": [
+      {
+        "feature": "systolic",
+        "importance": 30.17
+      },
+      {
+        "feature": "diastolic",
+        "importance": 19.12
+      },
+      {
+        "feature": "sleep_hours",
+        "importance": 13.53
+      },
+      {
+        "feature": "age",
+        "importance": 13.08
+      },
+      {
+        "feature": "stress",
+        "importance": 7.48
+      },
+      {
+        "feature": "salt_intake",
+        "importance": 7.06
+      },
+      {
+        "feature": "heart_rate",
+        "importance": 6.76
+      },
+      {
+        "feature": "family_history",
+        "importance": 2.8
+      }
+    ]
+  },
+  "stroke": {
+    "condition_id": "stroke",
+    "condition_name": "Stroke Risk",
+    "features": [
+      "age",
+      "gender",
+      "hypertension",
+      "heart_disease",
+      "avg_glucose",
+      "bmi",
+      "smoking",
+      "numbness"
+    ],
+    "metrics": {
+      "Logistic Regression": {
+        "accuracy": 81.25,
+        "precision": 64.71,
+        "recall": 40.0,
+        "f1_score": 49.44,
+        "selection_cv_f1": 47.29,
+        "selection_cv_recall": 37.86,
+        "confusion_matrix": [
+          [
+            173,
+            12
+          ],
+          [
+            33,
+            22
+          ]
+        ]
+      },
+      "Decision Tree": {
+        "accuracy": 78.75,
+        "precision": 55.56,
+        "recall": 36.36,
+        "f1_score": 43.96,
+        "selection_cv_f1": 33.95,
+        "selection_cv_recall": 30.19,
+        "confusion_matrix": [
+          [
+            169,
+            16
+          ],
+          [
+            35,
+            20
+          ]
+        ]
+      },
+      "Random Forest (Ensemble)": {
+        "accuracy": 81.25,
+        "precision": 70.83,
+        "recall": 30.91,
+        "f1_score": 43.04,
+        "selection_cv_f1": 30.8,
+        "selection_cv_recall": 20.99,
+        "confusion_matrix": [
+          [
+            178,
+            7
+          ],
+          [
+            38,
+            17
+          ]
+        ]
+      }
+    },
+    "champion_model": "Logistic Regression",
+    "selection_metric": "5-fold stratified training CV mean F1 (mean recall tie-breaker)",
+    "selection_cv_f1": 47.29,
+    "selection_cv_recall": 37.86,
+    "feature_importances": [
+      {
+        "feature": "age",
+        "importance": 22.9
+      },
+      {
+        "feature": "numbness",
+        "importance": 22.7
+      },
+      {
+        "feature": "heart_disease",
+        "importance": 13.81
+      },
+      {
+        "feature": "hypertension",
+        "importance": 13.29
+      },
+      {
+        "feature": "avg_glucose",
+        "importance": 12.76
+      },
+      {
+        "feature": "smoking",
+        "importance": 8.14
+      },
+      {
+        "feature": "bmi",
+        "importance": 6.27
+      },
+      {
+        "feature": "gender",
+        "importance": 0.12
+      }
+    ]
+  },
+  "kidney": {
+    "condition_id": "kidney",
+    "condition_name": "Chronic Kidney Disease",
+    "features": [
+      "age",
+      "systolic",
+      "creatinine",
+      "bun",
+      "albumin",
+      "edema",
+      "has_diabetes"
+    ],
+    "metrics": {
+      "Logistic Regression": {
+        "accuracy": 89.58,
+        "precision": 82.61,
+        "recall": 69.09,
+        "f1_score": 75.25,
+        "selection_cv_f1": 68.16,
+        "selection_cv_recall": 59.22,
+        "confusion_matrix": [
+          [
+            177,
+            8
+          ],
+          [
+            17,
+            38
+          ]
+        ]
+      },
+      "Decision Tree": {
+        "accuracy": 85.0,
+        "precision": 82.76,
+        "recall": 43.64,
+        "f1_score": 57.14,
+        "selection_cv_f1": 53.32,
+        "selection_cv_recall": 48.56,
+        "confusion_matrix": [
+          [
+            180,
+            5
+          ],
+          [
+            31,
+            24
+          ]
+        ]
+      },
+      "Random Forest (Ensemble)": {
+        "accuracy": 85.42,
+        "precision": 81.25,
+        "recall": 47.27,
+        "f1_score": 59.77,
+        "selection_cv_f1": 62.02,
+        "selection_cv_recall": 51.85,
+        "confusion_matrix": [
+          [
+            179,
+            6
+          ],
+          [
+            29,
+            26
+          ]
+        ]
+      }
+    },
+    "champion_model": "Logistic Regression",
+    "selection_metric": "5-fold stratified training CV mean F1 (mean recall tie-breaker)",
+    "selection_cv_f1": 68.16,
+    "selection_cv_recall": 59.22,
+    "feature_importances": [
+      {
+        "feature": "creatinine",
+        "importance": 33.52
+      },
+      {
+        "feature": "albumin",
+        "importance": 19.43
+      },
+      {
+        "feature": "bun",
+        "importance": 15.59
+      },
+      {
+        "feature": "edema",
+        "importance": 11.49
+      },
+      {
+        "feature": "has_diabetes",
+        "importance": 8.69
+      },
+      {
+        "feature": "systolic",
+        "importance": 7.26
+      },
+      {
+        "feature": "age",
+        "importance": 4.02
+      }
+    ]
+  },
+  "liver": {
+    "condition_id": "liver",
+    "condition_name": "Liver Disease",
+    "features": [
+      "age",
+      "gender",
+      "total_bilirubin",
+      "direct_bilirubin",
+      "alt",
+      "ast",
+      "alcohol",
+      "jaundice"
+    ],
+    "metrics": {
+      "Logistic Regression": {
+        "accuracy": 90.83,
+        "precision": 85.19,
+        "recall": 56.1,
+        "f1_score": 67.65,
+        "selection_cv_f1": 62.46,
+        "selection_cv_recall": 53.14,
+        "confusion_matrix": [
+          [
+            195,
+            4
+          ],
+          [
+            18,
+            23
+          ]
+        ]
+      },
+      "Decision Tree": {
+        "accuracy": 82.92,
+        "precision": 50.0,
+        "recall": 29.27,
+        "f1_score": 36.92,
+        "selection_cv_f1": 51.59,
+        "selection_cv_recall": 45.8,
+        "confusion_matrix": [
+          [
+            187,
+            12
+          ],
+          [
+            29,
+            12
+          ]
+        ]
+      },
+      "Random Forest (Ensemble)": {
+        "accuracy": 87.92,
+        "precision": 83.33,
+        "recall": 36.59,
+        "f1_score": 50.85,
+        "selection_cv_f1": 51.86,
+        "selection_cv_recall": 39.68,
+        "confusion_matrix": [
+          [
+            196,
+            3
+          ],
+          [
+            26,
+            15
+          ]
+        ]
+      }
+    },
+    "champion_model": "Logistic Regression",
+    "selection_metric": "5-fold stratified training CV mean F1 (mean recall tie-breaker)",
+    "selection_cv_f1": 62.46,
+    "selection_cv_recall": 53.14,
+    "feature_importances": [
+      {
+        "feature": "alt",
+        "importance": 25.45
+      },
+      {
+        "feature": "ast",
+        "importance": 18.34
+      },
+      {
+        "feature": "jaundice",
+        "importance": 16.24
+      },
+      {
+        "feature": "total_bilirubin",
+        "importance": 12.09
+      },
+      {
+        "feature": "alcohol",
+        "importance": 11.52
+      },
+      {
+        "feature": "direct_bilirubin",
+        "importance": 7.84
+      },
+      {
+        "feature": "gender",
+        "importance": 4.55
+      },
+      {
+        "feature": "age",
+        "importance": 3.96
+      }
+    ]
+  }
+}

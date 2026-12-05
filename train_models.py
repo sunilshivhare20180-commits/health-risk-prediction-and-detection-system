@@ -1,0 +1,288 @@
+"""
+Model Training & Evaluation Pipeline (PBL Machine Learning Engine)
+Implements:
+1. Data Ingestion & Cleaning (Pandas, NumPy)
+2. Train / Test Split (80/20) with Stratification
+3. Preprocessing (StandardScaler)
+4. Multi-Model Training (Logistic Regression, Decision Tree, Random Forest)
+5. Model Comparison & Metrics Evaluation (Accuracy, Precision, Recall, F1, Confusion Matrix)
+6. Visualization Generation (Matplotlib)
+7. Model Persistence (joblib)
+"""
+
+import os
+import sys
+import json
+import joblib
+
+# Ensure UTF-8 output on Windows consoles
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+
+import numpy as np
+import pandas as pd
+import matplotlib
+matplotlib.use('Agg') # Headless rendering for backend
+import matplotlib.pyplot as plt
+
+from sklearn.model_selection import StratifiedKFold, cross_validate, train_test_split
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import (
+    accuracy_score, precision_score, recall_score, f1_score,
+    confusion_matrix, ConfusionMatrixDisplay, roc_curve, auc
+)
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, 'data')
+MODELS_DIR = os.path.join(BASE_DIR, 'saved_models')
+VIZ_DIR = os.path.join(BASE_DIR, 'visualizations')
+
+os.makedirs(MODELS_DIR, exist_ok=True)
+os.makedirs(VIZ_DIR, exist_ok=True)
+
+CONDITIONS = [
+    {
+        'id': 'heart',
+        'name': 'Heart Disease',
+        'file': 'heart_disease.csv',
+        'features': ['age', 'gender', 'chest_pain', 'systolic', 'diastolic', 'cholesterol', 'max_heart_rate', 'exercise_angina', 'st_depression', 'smoking', 'family_history']
+    },
+    {
+        'id': 'diabetes',
+        'name': 'Type-2 Diabetes',
+        'file': 'diabetes.csv',
+        'features': ['age', 'gender', 'bmi', 'glucose', 'hba1c', 'activity', 'symptoms', 'family_history']
+    },
+    {
+        'id': 'hypertension',
+        'name': 'Hypertension',
+        'file': 'hypertension.csv',
+        'features': ['age', 'systolic', 'diastolic', 'heart_rate', 'salt_intake', 'stress', 'sleep_hours', 'family_history']
+    },
+    {
+        'id': 'stroke',
+        'name': 'Stroke Risk',
+        'file': 'stroke.csv',
+        'features': ['age', 'gender', 'hypertension', 'heart_disease', 'avg_glucose', 'bmi', 'smoking', 'numbness']
+    },
+    {
+        'id': 'kidney',
+        'name': 'Chronic Kidney Disease',
+        'file': 'kidney.csv',
+        'features': ['age', 'systolic', 'creatinine', 'bun', 'albumin', 'edema', 'has_diabetes']
+    },
+    {
+        'id': 'liver',
+        'name': 'Liver Disease',
+        'file': 'liver.csv',
+        'features': ['age', 'gender', 'total_bilirubin', 'direct_bilirubin', 'alt', 'ast', 'alcohol', 'jaundice']
+    }
+]
+
+def train_and_evaluate_condition(config):
+    cond_id = config['id']
+    cond_name = config['name']
+    csv_path = os.path.join(DATA_DIR, config['file'])
+
+    print(f"\n=======================================================")
+    print(f"[+] Training ML Models for: {cond_name.upper()} ({cond_id})")
+    print(f"=======================================================")
+
+    df = pd.read_csv(csv_path)
+    print(f"Dataset Shape: {df.shape} | Missing Values: {df.isnull().sum().sum()}")
+
+    # 1. Feature / Target Split
+    X = df[config['features']]
+    y = df['target']
+
+    # 2. Train / Test Split (80% train, 20% test, stratified)
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=0.20, random_state=42, stratify=y
+    )
+
+    # 3. Compare candidates using only the training portion of the outer split.
+    # Scaling is inside each CV fold to avoid validation-fold leakage.
+    class_counts = y_train.value_counts()
+    cv_splits = min(5, int(class_counts.min()))
+    if cv_splits < 2:
+        raise ValueError(f'{cond_name} needs at least two training examples per class for stratified model selection')
+
+    selection_cv = StratifiedKFold(n_splits=cv_splits, shuffle=True, random_state=42)
+
+    # 4. Define Scikit-Learn Classifiers
+    models = {
+        'Logistic Regression': LogisticRegression(max_iter=1000, random_state=42),
+        'Decision Tree': DecisionTreeClassifier(max_depth=6, min_samples_split=10, random_state=42),
+        'Random Forest (Ensemble)': RandomForestClassifier(n_estimators=100, max_depth=8, random_state=42)
+    }
+
+    selection_results = {}
+    for name, classifier in models.items():
+        cv_result = cross_validate(
+            make_pipeline(StandardScaler(), classifier),
+            X_train,
+            y_train,
+            cv=selection_cv,
+            scoring={'f1': 'f1', 'recall': 'recall'},
+            error_score='raise'
+        )
+        selection_results[name] = {
+            'mean_f1': float(np.mean(cv_result['test_f1'])),
+            'mean_recall': float(np.mean(cv_result['test_recall']))
+        }
+
+    # F1 balances precision and recall; mean recall breaks exact F1 ties.
+    best_model_name = max(
+        models,
+        key=lambda name: (selection_results[name]['mean_f1'], selection_results[name]['mean_recall'])
+    )
+    selected_cv = selection_results[best_model_name]
+    print(
+        f"Selected {best_model_name} by {cv_splits}-fold training CV "
+        f"(mean F1: {selected_cv['mean_f1'] * 100:.2f}%, "
+        f"mean recall: {selected_cv['mean_recall'] * 100:.2f}%)."
+    )
+
+    # 5. Fit preprocessing on the full outer training partition only.
+    scaler = StandardScaler()
+    X_train_scaled = scaler.fit_transform(X_train)
+    X_test_scaled = scaler.transform(X_test)
+
+    results = {}
+    best_model_obj = None
+
+    print(f"\n{'Algorithm':<28} | {'Accuracy':<10} | {'Precision':<10} | {'Recall':<10} | {'F1-Score':<10}")
+    print("-" * 75)
+
+    for name, clf in models.items():
+        # Train
+        clf.fit(X_train_scaled, y_train)
+
+        # Predict
+        y_pred = clf.predict(X_test_scaled)
+        # Metrics
+        acc = accuracy_score(y_test, y_pred)
+        prec = precision_score(y_test, y_pred, zero_division=0)
+        rec = recall_score(y_test, y_pred, zero_division=0)
+        f1 = f1_score(y_test, y_pred, zero_division=0)
+
+        results[name] = {
+            'accuracy': round(acc * 100, 2),
+            'precision': round(prec * 100, 2),
+            'recall': round(rec * 100, 2),
+            'f1_score': round(f1 * 100, 2),
+            'selection_cv_f1': round(selection_results[name]['mean_f1'] * 100, 2),
+            'selection_cv_recall': round(selection_results[name]['mean_recall'] * 100, 2),
+            'confusion_matrix': confusion_matrix(y_test, y_pred).tolist()
+        }
+
+        print(f"{name:<28} | {acc*100:>8.2f}% | {prec*100:>8.2f}% | {rec*100:>8.2f}% | {f1*100:>8.2f}%")
+
+        if name == best_model_name:
+            best_model_obj = clf
+
+    # 6. Extract normalized global feature weights for the selected model.
+    feature_importances = []
+    if hasattr(best_model_obj, 'feature_importances_'):
+        raw_importances = np.asarray(best_model_obj.feature_importances_, dtype=float)
+    elif hasattr(best_model_obj, 'coef_'):
+        raw_importances = np.abs(np.asarray(best_model_obj.coef_, dtype=float)).reshape(-1)
+    else:
+        raw_importances = np.zeros(len(config['features']), dtype=float)
+
+    total_importance = float(raw_importances.sum())
+    if total_importance > 0:
+        for feat, importance in zip(config['features'], raw_importances):
+            feature_importances.append({
+                'feature': feat,
+                'importance': round(float(importance / total_importance) * 100, 2)
+            })
+        feature_importances = sorted(feature_importances, key=lambda item: item['importance'], reverse=True)
+
+    # 7. Save Matplotlib Visualizations for College Defense
+    # A. Model Comparison Bar Chart
+    plt.figure(figsize=(9, 4.5))
+    model_names = list(results.keys())
+    accuracies = [results[m]['accuracy'] for m in model_names]
+    f1s = [results[m]['f1_score'] for m in model_names]
+
+    x = np.arange(len(model_names))
+    width = 0.35
+
+    plt.bar(x - width/2, accuracies, width, label='Accuracy (%)', color='#1060eb')
+    plt.bar(x + width/2, f1s, width, label='F1-Score (%)', color='#00b4d8')
+
+    plt.title(f"{cond_name} - ML Algorithm Performance Comparison", fontsize=13, fontweight='bold', pad=12)
+    plt.ylabel('Score (%)', fontsize=11)
+    plt.xticks(x, model_names, fontsize=10)
+    plt.ylim(50, 105)
+    plt.legend(loc='lower right')
+    plt.grid(axis='y', linestyle='--', alpha=0.5)
+    plt.tight_layout()
+    comp_plot_path = os.path.join(VIZ_DIR, f"{cond_id}_comparison.png")
+    plt.savefig(comp_plot_path, dpi=150)
+    plt.close()
+
+    # B. Confusion Matrix for Champion Model
+    plt.figure(figsize=(5, 4))
+    cm = np.array(results[best_model_name]['confusion_matrix'])
+    disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=['Negative', 'Positive'])
+    disp.plot(cmap='Blues', values_format='d', ax=plt.gca(), colorbar=False)
+    plt.title(f"{cond_name} - Confusion Matrix\n({best_model_name})", fontsize=11, fontweight='bold')
+    plt.tight_layout()
+    cm_plot_path = os.path.join(VIZ_DIR, f"{cond_id}_confusion_matrix.png")
+    plt.savefig(cm_plot_path, dpi=150)
+    plt.close()
+
+    # 8. Save Model Artifacts
+    package = {
+        'model': best_model_obj,
+        'scaler': scaler,
+        'features': config['features'],
+        'condition_id': cond_id,
+        'condition_name': cond_name,
+        'model_name': best_model_name,
+        'selection_metric': f'{cv_splits}-fold stratified training CV mean F1 (mean recall tie-breaker)',
+        'selection_cv_f1': round(selected_cv['mean_f1'] * 100, 2),
+        'selection_cv_recall': round(selected_cv['mean_recall'] * 100, 2),
+        'metrics': results,
+        'feature_importances': feature_importances
+    }
+    model_save_path = os.path.join(MODELS_DIR, f"{cond_id}_model.joblib")
+    joblib.dump(package, model_save_path)
+    print(f"Saved production package -> {model_save_path}")
+
+    return {
+        'condition_id': cond_id,
+        'condition_name': cond_name,
+        'features': config['features'],
+        'metrics': results,
+        'champion_model': best_model_name,
+        'selection_metric': f'{cv_splits}-fold stratified training CV mean F1 (mean recall tie-breaker)',
+        'selection_cv_f1': round(selected_cv['mean_f1'] * 100, 2),
+        'selection_cv_recall': round(selected_cv['mean_recall'] * 100, 2),
+        'feature_importances': feature_importances
+    }
+
+def main():
+    print("=" * 75)
+    print(">> STARTING SCIKIT-LEARN BATCH MODEL TRAINING FOR ALL CONDITIONS")
+    print("=" * 75)
+
+    all_summaries = {}
+    for cfg in CONDITIONS:
+        summary = train_and_evaluate_condition(cfg)
+        all_summaries[cfg['id']] = summary
+
+    # Save metrics JSON summary
+    summary_path = os.path.join(MODELS_DIR, 'metrics_summary.json')
+    with open(summary_path, 'w') as f:
+        json.dump(all_summaries, f, indent=2)
+    print(f"\nAll models trained and verified! Summary written to: {summary_path}")
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.pyo
+predictions.db
+data/
+visualizations/
+.env
+.venv/
+venv/
+train_models.py
+generate_datasets.py
+test_system.py
+requirements-dev.txt
