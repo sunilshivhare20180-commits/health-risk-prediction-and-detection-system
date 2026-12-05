@@ -238,7 +238,21 @@ def train_and_evaluate_condition(config):
     plt.savefig(cm_plot_path, dpi=150)
     plt.close()
 
-    # 8. Save Model Artifacts
+    # 8. Save Model Artifacts (including training imputation defaults for serverless runtime)
+    categorical_features = {
+        'gender', 'chestpain', 'exerciseangina', 'smoking', 'familyhistory',
+        'activity', 'symptoms', 'saltintake', 'stress', 'hypertension',
+        'heartdisease', 'numbness', 'albumin', 'edema', 'hasdiabetes',
+        'alcohol', 'jaundice'
+    }
+    imputation_values = {}
+    for idx, feat in enumerate(config['features']):
+        normalized_feat = feat.replace('_', '').lower()
+        if normalized_feat in categorical_features:
+            imputation_values[normalized_feat] = float(X_train[feat].mode(dropna=True).iloc[0])
+        else:
+            imputation_values[normalized_feat] = float(scaler.mean_[idx])
+
     package = {
         'model': best_model_obj,
         'scaler': scaler,
@@ -250,7 +264,8 @@ def train_and_evaluate_condition(config):
         'selection_cv_f1': round(selected_cv['mean_f1'] * 100, 2),
         'selection_cv_recall': round(selected_cv['mean_recall'] * 100, 2),
         'metrics': results,
-        'feature_importances': feature_importances
+        'feature_importances': feature_importances,
+        'imputation_values': imputation_values
     }
     model_save_path = os.path.join(MODELS_DIR, f"{cond_id}_model.joblib")
     joblib.dump(package, model_save_path)

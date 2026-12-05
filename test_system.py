@@ -281,7 +281,8 @@ class HealthSystemTestCase(unittest.TestCase):
             self.assertEqual(list(scaler.frame.columns), features)
 
     def test_10_loaded_models_impute_missing_inputs_for_every_condition(self):
-        with patch.object(app_module.database, 'save_prediction'):
+        with patch.object(app_module, 'DATA_DIR', os.path.join(app_module.BASE_DIR, '__missing_data_dir__')), \
+             patch.object(app_module.database, 'save_prediction'):
             for condition, features in app_module.CONDITION_FEATURES.items():
                 with self.subTest(condition=condition):
                     response = self.client.post('/api/predict', json={
