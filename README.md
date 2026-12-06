@@ -1,4 +1,4 @@
-# 🩺 HealthPulse AI: Disease Risk Prediction & Health Analysis System
+#Hello this is a  🩺 HealthPulse AI: Disease Risk Prediction & Health Analysis System
 
 An end-to-end Machine Learning and Web Application designed for college **Project-Based Learning (PBL)**.
  The system allows users to select a specific health problem, input clinical biometrics, receive an estimated risk score using a trained **Scikit-Learn** model, and review data visualizations, rule-based health guidance, and plain-English explanations.
