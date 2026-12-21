@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>HealthPulse AI | Multi-Condition Health Screening Demo</title>
+  <title>HealthPulse | Health Learning Demo</title>
 
   <!-- PWA / Mobile App Meta -->
   <link rel="manifest" href="manifest.json">
@@ -37,18 +37,18 @@
       <a href="#" class="brand-wrapper" data-jump-tab="assessment">
         <div class="brand-logo-icon">🩺</div>
         <div class="brand-info">
-          <h1>HealthPulse AI</h1>
-          <p>Multi-condition health screening demo</p>
+          <h1>HealthPulse</h1>
+          <p>A simple health-learning demo</p>
         </div>
       </a>
 
       <nav aria-label="Main navigation">
         <ul class="nav-links">
-          <li><button type="button" class="nav-item active" data-tab="assessment" aria-controls="assessment-pane" aria-current="page">📋 Assessment</button></li>
-          <li><button type="button" class="nav-item" data-tab="results" aria-controls="results-pane">📊 Results</button></li>
-          <li><button type="button" class="nav-item" data-tab="explanation" aria-controls="explanation-pane">💬 AI Explanation</button></li>
-          <li><button type="button" class="nav-item" data-tab="guide" aria-controls="guide-pane">📚 Health Guide</button></li>
-          <li><button type="button" class="nav-item" data-tab="history" aria-controls="history-pane">📁 My Records</button></li>
+          <li><button type="button" class="nav-item active" data-tab="assessment" aria-controls="assessment-pane" aria-current="page">📋 Start</button></li>
+          <li><button type="button" class="nav-item" data-tab="results" aria-controls="results-pane">📊 My result</button></li>
+          <li><button type="button" class="nav-item" data-tab="explanation" aria-controls="explanation-pane">💬 Understand results</button></li>
+          <li><button type="button" class="nav-item" data-tab="guide" aria-controls="guide-pane">📚 Health topics</button></li>
+          <li><button type="button" class="nav-item" data-tab="history" aria-controls="history-pane">📁 Saved results</button></li>
         </ul>
       </nav>
 
@@ -59,10 +59,11 @@
         <button class="theme-toggle-btn" id="theme-toggle-btn" aria-label="Toggle dark mode" title="Toggle dark mode">
           <span id="theme-toggle-icon">🌙</span>
         </button>
-        <button type="button" class="backend-indicator" id="backend-toggle-btn" aria-pressed="true" title="Switch between the Flask model and local demo rules">
+        <button type="button" class="backend-indicator" id="backend-toggle-btn" aria-pressed="true" title="The site can show a simple demo score or use its trained example model. Neither gives medical advice.">
           <span class="status-dot simulated" id="backend-status-dot"></span>
-          <span id="backend-status-text" aria-live="polite">Checking Flask connection…</span>
+          <span id="backend-status-text" aria-live="polite">Checking result options…</span>
         </button>
+        <button type="button" class="btn-logout" id="btn-logout" title="Log out of HealthPulse">Log out</button>
       </div>
     </div>
   </header>
@@ -72,12 +73,6 @@
        ═══════════════════════════════════════════════════════════════════════ -->
   <aside class="alert-banner" role="complementary" aria-label="Disclaimer">
     <div class="container alert-banner-inner">
-      <div class="alert-text">
-        <span>⚠️</span>
-        <span>
-          <strong>Educational demo:</strong> HealthPulse uses generated data to illustrate model outputs. It is not a clinical screening tool, diagnosis, or substitute for medical advice.
-        </span>
-      </div>
       <div>
         <button class="btn btn-sm btn-secondary btn-print-report" title="Opens browser print dialog — choose 'Save as PDF' to export" hidden>🖨️ Print / Save Summary</button>
       </div>
@@ -96,14 +91,15 @@
       <section id="assessment-pane" class="tab-pane active" aria-labelledby="assessment-heading">
 
         <div class="hero-heading">
-          <h2 id="assessment-heading" tabindex="-1">What would you like to evaluate today?</h2>
+          <h2 id="assessment-heading" tabindex="-1">What would you like to learn about?</h2>
+          <p>Choose a health topic, enter any answers or readings you have, and leave the rest blank. You do not need a medical report to try the demo.</p>
         </div>
 
         <!-- 6 Condition Cards -->
         <div class="condition-picker-section">
           <div class="section-title-bar">
-            <h3><span class="step-number">1</span> Choose a health area</h3>
-            <span style="font-size: 0.8rem; color: var(--text-muted);">Choose one assessment to load its questions</span>
+            <h3><span class="step-number">1</span> Choose a topic</h3>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Pick one topic to see its questions</span>
           </div>
           <div class="condition-grid" id="condition-selector-grid">
             <!-- Dynamically populated -->
@@ -115,8 +111,8 @@
           <div class="assessment-step-heading">
             <span class="step-number">2</span>
             <div>
-              <h3>Enter your readings</h3>
-              <p>Use values from your own records. Fields start blank; sample values are available as optional examples.</p>
+              <h3>Answer what you can</h3>
+              <p>Use your own records if you have them. Leave anything you do not know blank. Sample answers are optional examples.</p>
             </div>
           </div>
           <div class="form-header-bar">
@@ -124,10 +120,10 @@
               <div class="active-cond-icon" id="current-cond-icon">❤️</div>
               <div class="active-cond-text">
                 <h3>
-                  <span id="current-cond-title">Cardiovascular Health Assessment</span>
-                  <span class="tag-badge" id="current-cond-badge">Cardiology</span>
+                  <span id="current-cond-title">Heart health</span>
+                  <span class="tag-badge" id="current-cond-badge">Heart and blood vessels</span>
                 </h3>
-                <p id="current-cond-desc">Evaluate risks related to your heart and blood vessels.</p>
+                <p id="current-cond-desc">This learning demo uses some heart-related readings and answers. It cannot tell whether you have heart disease.</p>
               </div>
             </div>
           </div>
@@ -135,12 +131,12 @@
 
           <!-- Upload Medical Report / Lab Document Dropzone -->
           <details class="optional-tools" id="upload-report-section">
-            <summary>Optional tools: import readings from a report</summary>
+            <summary>Have a report? Try filling in readings from it (optional)</summary>
             <div class="optional-tools-content">
             <!-- Scanner offline / Local File Notice -->
             <div class="scanner-offline-banner" id="scanner-offline-banner" hidden>
-              <div class="scanner-offline-badge">💡 Local Mode Notice</div>
-              <p>Document AI extraction uses the Flask service (<code>python app.py</code>). If opened directly from files, you can still test full extraction with the <strong>Local sample reports</strong> below.</p>
+              <div class="scanner-offline-badge">💡 Report reading is not available</div>
+              <p>To read a PDF or photo, the website needs its report-reading service to be running. The example reports below let you try the form without uploading a real file.</p>
             </div>
 
             <div class="upload-dropzone" id="report-dropzone" role="group" aria-label="Optional medical report import">
@@ -151,8 +147,8 @@
                   <span class="dropzone-sparkle">✨</span>
                 </div>
                 <div class="dropzone-text">
-                  <h4>Auto-Fill with Medical Report or Prescription</h4>
-                  <p>Drag &amp; drop a lab document (<strong>PDF, JPG, PNG</strong>) or <button type="button" class="btn-browse-link" id="btn-browse-report">browse file</button> to extract readings automatically</p>
+                  <h4>Fill in the form from a report</h4>
+                  <p>Choose a lab report or prescription (<strong>PDF, JPG, PNG</strong>), or <button type="button" class="btn-browse-link" id="btn-browse-report">choose a file</button>. Check every copied value against your report.</p>
                 </div>
                 <div class="dropzone-badges">
                   <span class="file-type-badge">PDF</span>
@@ -161,11 +157,11 @@
                 </div>
               </div>
             </div>
-            <p class="upload-privacy-notice">Uploaded documents are sent by Flask to Google Gemini over HTTPS. For images and scanned PDFs, Gemini transcribes the page; this is not independent local OCR, so compare every value and evidence quote with your original file. Remove personal identifiers when possible, and upload only documents you are authorized to share. Nothing is submitted automatically. Start Flask with <code>python app.py</code> and open <a href="http://127.0.0.1:5000/">the Flask app</a> to enable scanning.</p>
+            <p class="upload-privacy-notice">When report reading is available, your file is sent to this website's server and Google’s AI service to copy readings. For photos and scanned PDFs, AI reads the text from the image and can make mistakes. Check every copied value against your original. Remove personal details when possible, and upload only files you are allowed to share. Nothing is added to the form until you review it.</p>
 
             <div class="scanner-status-toolbar">
-              <p class="scanner-connection-status" id="scanner-connection-status" role="status" aria-live="polite">Checking Gemini scanner configuration…</p>
-              <button type="button" class="btn-config-key" id="btn-open-gemini-modal">Configure scanner key</button>
+              <p class="scanner-connection-status" id="scanner-connection-status" role="status" aria-live="polite">Checking report reader…</p>
+              <button type="button" class="btn-config-key" id="btn-open-gemini-modal">Set up report reading</button>
             </div>
 
             <!-- Upload / Scanning Status & Feedback Banner -->
@@ -186,17 +182,17 @@
                 <div class="upload-progress-bar">
                   <div class="upload-progress-fill" id="upload-progress-fill"></div>
                 </div>
-                <span class="upload-progress-text" id="upload-progress-text">Scanning document for clinical biomarkers…</span>
+                <span class="upload-progress-text" id="upload-progress-text">Reading your report…</span>
               </div>
 
               <!-- Extraction Results List -->
               <div class="upload-results-box" id="upload-results-box" hidden>
                 <div class="upload-results-summary" id="upload-results-summary">
-                  ✅ Successfully extracted clinical values matching this form:
+                  ✅ Readings found for this form:
                 </div>
                 <div class="upload-backend-help" id="upload-backend-help" hidden>
-                  <strong>Scanner needs the Flask backend.</strong>
-                  <span>Run <code>python app.py</code> from the project folder, then open <a href="http://127.0.0.1:5000/">http://127.0.0.1:5000/</a>. Do not open <code>index.html</code> directly.</span>
+                  <strong>The report reader is not running.</strong>
+                  <span>Start the website service, then open the site from that service. Opening the HTML file directly will not enable report reading.</span>
                 </div>
                 <div class="extracted-chips-grid" id="extracted-chips-grid">
                   <!-- Dynamically populated chips -->
@@ -210,12 +206,12 @@
 
             <!-- Quick Demo Sample Reports -->
             <div class="sample-reports-bar">
-              <span class="sample-reports-label">💡 Local sample reports (demonstration only):</span>
+              <span class="sample-reports-label">💡 Try an example report (made-up values):</span>
               <div class="sample-report-buttons">
-                <button type="button" class="btn-sample-report" data-sample="cardiac">❤️ Lipid &amp; Cardiac Panel</button>
-                <button type="button" class="btn-sample-report" data-sample="diabetic">🩸 Diabetic Panel (HbA1c)</button>
-                <button type="button" class="btn-sample-report" data-sample="kidney">🫘 Kidney Function (KFT)</button>
-                <button type="button" class="btn-sample-report" data-sample="liver">🍂 Liver Function (LFT)</button>
+                <button type="button" class="btn-sample-report" data-sample="cardiac">❤️ Heart blood-test example</button>
+                <button type="button" class="btn-sample-report" data-sample="diabetic">🩸 Blood-sugar test example</button>
+                <button type="button" class="btn-sample-report" data-sample="kidney">🫘 Kidney test example</button>
+                <button type="button" class="btn-sample-report" data-sample="liver">🍂 Liver test example</button>
               </div>
             </div>
             </div>
@@ -225,7 +221,7 @@
           <div class="presets-banner">
             <div class="presets-banner-row">
               <div class="presets-left">
-                <span class="presets-label">Optional sample readings:</span>
+                <span class="presets-label">Try made-up examples (optional):</span>
                 <div class="preset-buttons" id="preset-buttons-container">
                   <!-- Dynamically populated -->
                 </div>
@@ -265,16 +261,17 @@
           <!-- Dynamic Parameter Form -->
           <form id="dynamic-health-form" novalidate>
             <p class="assessment-optional-note" role="note">
-              You do not need every reading. Leave unknown measurements or answers blank and enter at least one value used by this assessment. For diabetes, enter both height and weight to calculate BMI. With Flask connected, other missing model inputs are estimated from the model’s training data and listed with the results; this can make the demonstration less informative.
+              You do not need every reading. Leave anything you do not know blank, and enter at least one answer or reading. For the blood-sugar topic, enter both height and weight if you want the app to work out your body mass index (BMI). If information is missing, the demo may use example-based estimates, so its result is even less informative.
             </p>
             <div class="dynamic-form-grid" id="dynamic-fields-grid">
               <!-- Dynamically populated -->
             </div>
             <div id="form-validation-message" class="form-validation-message" role="alert" aria-live="polite" tabindex="-1" hidden></div>
 
+            <p class="assessment-optional-note" role="note"><strong>Step 3:</strong> Select “Show my demo result” to see how this learning demo scores your answers.</p>
             <div class="form-actions">
               <button type="submit" class="btn btn-primary" id="btn-submit-assessment">
-                Run Risk Assessment
+                Show my demo result
               </button>
               <button type="button" class="btn btn-secondary" id="btn-reset-form">
                 ↺ Reset Form
@@ -298,13 +295,13 @@
               <span class="hero-score-icon" id="hero-score-icon">🩺</span>
               <span class="hero-score-condition-name" id="hero-score-condition-name">Assessment</span>
             </div>
-            <p class="hero-score-eyebrow" id="hero-score-label">Your demonstration score</p>
+            <p class="hero-score-eyebrow" id="hero-score-label">Demo score only</p>
             <div class="hero-score-number-row">
               <span class="hero-score-number" id="hero-score-number" aria-live="polite">—</span>
               <span class="hero-score-denom">/ 100</span>
             </div>
             <span class="hero-score-band-badge" id="hero-score-band">—</span>
-            <p class="hero-score-disclaimer">This 0–100 score uses synthetic educational data and is not a diagnosis or clinical probability. A low score does not rule out a health problem.</p>
+            <p class="hero-score-disclaimer">This score comes from made-up example data. It is not your chance of having an illness, and a low score cannot rule out a health problem.</p>
           </div>
           <div class="hero-score-right" aria-hidden="true">
             <svg class="hero-score-ring" viewBox="0 0 120 120" role="img" aria-hidden="true">
@@ -323,11 +320,11 @@
         <section class="results-next-step-card" aria-labelledby="results-next-step-title">
           <div class="results-next-step-icon" aria-hidden="true">→</div>
           <div class="results-next-step-copy">
-            <p class="results-next-step-eyebrow">Suggested next step</p>
-            <h3 id="results-next-step-title">General educational guidance</h3>
+            <p class="results-next-step-eyebrow">A helpful next step</p>
+            <h3 id="results-next-step-title">General information</h3>
             <p id="results-next-step-text">Complete an assessment to see a general next step.</p>
           </div>
-          <button class="btn btn-secondary" data-jump-tab="explanation">View action plan</button>
+          <button class="btn btn-secondary" data-jump-tab="explanation">Read the explanation</button>
         </section>
 
         <section class="what-if-card" id="what-if-card" aria-labelledby="what-if-title">
@@ -335,42 +332,42 @@
             <div class="what-if-title">
               <span class="what-if-icon" aria-hidden="true">↔</span>
               <div>
-                <h3 id="what-if-title">Explore changes to your inputs</h3>
-                <p>Adjust a copy of your answers and see how this app’s local rule score responds.</p>
+                <h3 id="what-if-title">Try a “what if?” example</h3>
+                <p>Change a copy of your answers to see how this demo score changes. This is not a prediction about your health.</p>
               </div>
             </div>
             <button type="button" class="btn btn-sm btn-secondary what-if-toggle-btn" id="what-if-header-toggle" aria-label="Open input scenario tool" aria-expanded="false" aria-controls="what-if-content" disabled>
-              <span id="what-if-toggle-label">Explore input changes</span>
+              <span id="what-if-toggle-label">Try an example</span>
             </button>
           </div>
 
           <div class="what-if-content" id="what-if-content" hidden>
-            <p class="what-if-disclaimer" role="note">Use sliders for numeric values and menus for categories; reset restores your submitted answers. The tool recalculates a temporary copy with local demonstration rules. It does not change your assessment, run the trained model, or predict the effects of treatment or lifestyle changes.</p>
+            <p class="what-if-disclaimer" role="note">This changes a temporary copy only. It does not change your saved result or show what a treatment or lifestyle change would do to your health.</p>
             <div class="what-if-grid">
               <div class="what-if-controls" id="what-if-controls" aria-label="Hypothetical assessment inputs"></div>
 
               <aside class="what-if-impact-box" aria-labelledby="what-if-comparison-title">
                 <div class="what-if-impact-header">
                   <div>
-                    <span class="what-if-badge" id="what-if-comparison-title">Local rule comparison</span>
+                    <span class="what-if-badge" id="what-if-comparison-title">Demo comparison</span>
                   </div>
                   <button type="button" class="btn-what-if-reset" id="btn-what-if-reset" title="Restore all scenario inputs to your submitted answers" disabled>Reset to assessment</button>
                 </div>
 
                 <div class="what-if-scores-row" aria-live="polite">
                   <div class="what-if-score-col">
-                    <span class="what-if-score-label">Rule baseline</span>
+                    <span class="what-if-score-label">Your original demo score</span>
                     <span class="what-if-score-num current" id="what-if-orig-score">— / 100</span>
                   </div>
                   <div class="what-if-arrow" aria-hidden="true">→</div>
                   <div class="what-if-score-col">
-                    <span class="what-if-score-label">Scenario score</span>
+                    <span class="what-if-score-label">Changed-answer demo score</span>
                     <span class="what-if-score-num simulated" id="what-if-sim-score">— / 100</span>
                   </div>
                 </div>
 
                 <div class="what-if-delta-badge" id="what-if-delta-badge" role="status">No scenario changes</div>
-                <p class="what-if-summary-text" id="what-if-summary-text">Change an input to compare its effect on this app’s local rule score.</p>
+                <p class="what-if-summary-text" id="what-if-summary-text">Change an answer to compare its effect on the demo score.</p>
 
                 <div class="what-if-detail-columns">
                   <section aria-labelledby="what-if-values-title">
@@ -378,7 +375,7 @@
                     <ul class="what-if-detail-list" id="what-if-change-list"><li>No inputs changed.</li></ul>
                   </section>
                   <section aria-labelledby="what-if-points-title">
-                    <h4 id="what-if-points-title">Changed rule points</h4>
+                    <h4 id="what-if-points-title">Changed demo points</h4>
                     <ul class="what-if-detail-list" id="what-if-factor-list"><li>Adjust an input to see which rule points changed.</li></ul>
                   </section>
                 </div>
@@ -391,24 +388,24 @@
         <div class="charts-grid">
           <section class="chart-card factor-points-card point-profile-card" aria-labelledby="factor-profile-title">
             <div class="chart-card-header">
-              <h3 id="factor-profile-title">Point pattern across your inputs</h3>
+            <h3 id="factor-profile-title">How this demo gave points</h3>
               <span class="chart-context-label">Demo points</span>
             </div>
-            <p class="factor-chart-description" id="factor-profile-description">Each spoke is one input. A point farther from the centre means this app assigned more demo points to that input; it does not show medical severity. The point guide below explains the scale.</p>
+            <p class="factor-chart-description" id="factor-profile-description">This chart shows which answers the demo gave points to. These points do not measure your health.</p>
             <div class="chart-container-box factor-points-container profile-chart-container">
-              <canvas id="factorProfileChart" role="img" aria-label="Radar chart showing demo points for each input. A point guide below explains each input and score." aria-describedby="factor-profile-description"></canvas>
-              <p class="chart-unavailable-message" id="factor-profile-fallback" role="status" hidden>The profile chart could not load. See the point guide below for each input and score.</p>
+              <canvas id="factorProfileChart" role="img" aria-label="Chart showing how the demo assigned points to your answers." aria-describedby="factor-profile-description"></canvas>
+              <p class="chart-unavailable-message" id="factor-profile-fallback" role="status" hidden>The chart could not load. See the guide below for an explanation of the demo points.</p>
             </div>
           </section>
           <section class="chart-card factor-points-card factor-ranking-card" aria-labelledby="factor-chart-title">
             <div class="chart-card-header">
-              <h3 id="factor-chart-title">Which inputs have the most points?</h3>
+              <h3 id="factor-chart-title">Which answers got the most points?</h3>
               <span class="chart-context-label" id="factor-chart-unit">Demo points</span>
             </div>
-            <p class="factor-chart-description" id="factor-chart-description">Longer bars mean more points were assigned by this app. See the guide below for your answer, common health reference, and the app’s point rule.</p>
+            <p class="factor-chart-description" id="factor-chart-description">Longer bars mean the demo gave that answer more points. This is not a measure of your health.</p>
             <div class="chart-container-box factor-points-container">
-              <canvas id="factorPointsChart" role="img" aria-label="Horizontal bar chart ranking inputs by demo points. A point guide below explains the inputs and scores." aria-describedby="factor-chart-description"></canvas>
-              <p class="chart-unavailable-message" id="factor-chart-fallback" role="status" hidden>The ranked chart could not load. See the point guide below for the input ranking.</p>
+              <canvas id="factorPointsChart" role="img" aria-label="Bar chart showing which answers got the most demo points." aria-describedby="factor-chart-description"></canvas>
+              <p class="chart-unavailable-message" id="factor-chart-fallback" role="status" hidden>The chart could not load. See the guide below for an explanation of the demo points.</p>
             </div>
           </section>
         </div>
@@ -416,12 +413,12 @@
         <section class="chart-card factor-reference-card" aria-labelledby="factor-reference-title">
           <div class="chart-card-header">
             <div>
-              <p class="factor-reference-eyebrow">How to read the numbers</p>
-              <h3 id="factor-reference-title">Your answers, health references, and app points</h3>
+              <p class="factor-reference-eyebrow">What these numbers mean</p>
+              <h3 id="factor-reference-title">Your answers and the demo’s points</h3>
             </div>
             <span class="chart-context-label">Reference guide</span>
           </div>
-          <p class="factor-reference-intro">Health references below are general context for adults, not a diagnosis or personal target. The app’s points are a demonstration scoring system; there is no universal clinical point standard for these inputs. For lab results, use the reference interval on your own report.</p>
+          <p class="factor-reference-intro">These charts show how this demo assigns points; they are not medical results. Health ranges are general information, not personal targets. For lab tests, use the range printed on your own report.</p>
           <div id="factor-reference-grid" class="factor-reference-grid" aria-live="polite"></div>
         </section>
 
@@ -430,29 +427,29 @@
             <div class="comorbidity-title-group">
               <span class="comorbidity-icon" aria-hidden="true">🔗</span>
               <div>
-                <h3 id="comorbidity-watch-title">Comorbidity Watch</h3>
-                <p id="comorbidity-watch-summary">Related health areas to discuss with a clinician.</p>
+                <h3 id="comorbidity-watch-title">Related health topics</h3>
+                <p id="comorbidity-watch-summary">Related health topics to discuss with a healthcare professional.</p>
               </div>
             </div>
             <span class="comorbidity-badge">Educational links, not a diagnosis</span>
           </div>
           <div class="comorbidity-grid" id="comorbidity-watch-grid"></div>
-          <p class="comorbidity-disclaimer">This app does not calculate validated cross-condition risk scores. A preview opens a separate screening form; it does not infer another condition from this assessment.</p>
+          <p class="comorbidity-disclaimer">These are related topics only. Choosing one opens a separate demo; it does not mean you have another condition.</p>
         </section>
 
         <!-- Recorded Parameters -->
         <div class="biomarkers-card">
-          <h3 style="font-size: 1.05rem; font-weight: 700;">Your submitted readings</h3>
-          <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px;">Values submitted for this evaluation:</p>
+          <h3 style="font-size: 1.05rem; font-weight: 700;">Details used in this demo</h3>
+          <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px;">These are the answers and readings included in the demo:</p>
           <div class="biomarkers-grid" id="biomarkers-chips-container">
             <!-- Dynamically populated -->
           </div>
-          <p class="results-data-note" id="results-data-note"><strong>How to read this:</strong> This 0–100 demo score uses synthetic data. Its bands are not clinical thresholds, and it is not a validated personal probability or diagnosis. A low score does not rule out a health problem or emergency. Seek medical help for severe or sudden symptoms.</p>
+          <p class="results-data-note" id="results-data-note"><strong>Please remember:</strong> This score uses made-up example data. It is not a medical result or your chance of having an illness. A low score cannot rule out a health problem or emergency. Get urgent medical help for severe or sudden symptoms.</p>
         </div>
 
         <div style="display: flex; gap: 12px; justify-content: flex-end;">
-          <button class="btn btn-secondary" data-jump-tab="assessment">← Back to Assessment</button>
-          <button class="btn btn-primary" data-jump-tab="explanation">Read explanation →</button>
+          <button class="btn btn-secondary" data-jump-tab="assessment">← Back to start</button>
+          <button class="btn btn-primary" data-jump-tab="explanation">Understand this result →</button>
         </div>
 
       </section>
@@ -466,9 +463,9 @@
           <div class="results-header-title">
             <div class="active-cond-icon" id="expl-condition-icon" style="width: 50px; height: 50px; font-size: 26px;">🤖</div>
             <div>
-              <h2 id="expl-condition-title" tabindex="-1">Explanation &amp; General Action Plan</h2>
+              <h2 id="expl-condition-title" tabindex="-1">Understand your demo result</h2>
               <p style="font-size: 0.86rem; color: var(--text-muted); margin-top: 2px;">
-                Plain-language summary with general educational suggestions.
+                Simple information to help you understand the demo. This is not medical advice.
               </p>
             </div>
           </div>
@@ -478,40 +475,41 @@
         <!-- AI Narrative -->
         <div class="explanation-card">
           <div class="ai-badge-header">
-            <span class="ai-pill">Educational AI explanation</span>
-            <span style="font-size: 0.78rem; color: var(--text-muted);">Plain-language summary of the demo output</span>
+            <span class="ai-pill">About this demo result</span>
+            <span style="font-size: 0.78rem; color: var(--text-muted);">A plain-language explanation, not medical advice</span>
           </div>
 
           <div class="ai-explanation-content" id="ai-narrative-text">
             <p>Your assessment results will appear here after running an evaluation.</p>
           </div>
 
-          <h4 style="font-size: 0.94rem; font-weight: 700; margin-bottom: 8px;">📌 Key Findings</h4>
+          <h4 style="font-size: 0.94rem; font-weight: 700; margin-bottom: 8px;">📌 Main points</h4>
           <div class="key-insights-list" id="ai-insights-grid">
             <!-- Dynamically populated -->
           </div>
         </div>
 
         <!-- Recommendations -->
+        <p class="field-helper" role="note">These general notes are not personal medical advice. Do not change medicines or treatment because of this page. Ask a healthcare professional what is right for you.</p>
         <div class="recommendations-grid">
           <div class="rec-card">
-            <h3>🥗 Diet &amp; Nutrition Tips</h3>
+            <h3>🥗 Food and drink</h3>
             <ul class="rec-list" id="rec-dietary-list"></ul>
           </div>
           <div class="rec-card">
-            <h3>🏃 Daily Habits &amp; Exercise</h3>
+            <h3>🏃 Everyday habits and movement</h3>
             <ul class="rec-list" id="rec-lifestyle-list"></ul>
           </div>
           <div class="rec-card rec-card-full">
-            <h3>📋 Tests &amp; Doctor Follow-Up</h3>
+            <h3>📋 What to discuss with a healthcare professional</h3>
             <ul class="rec-list" id="rec-monitoring-list"></ul>
           </div>
         </div>
 
         <div class="report-options-card">
           <div>
-            <h3>📝 Personalise the printout</h3>
-            <p>The date is optional. The report never asks for or includes your name or other identifiers.</p>
+            <h3>📝 Add a date to your saved copy</h3>
+            <p>The date is optional. Your name and other identifying details are not requested or included.</p>
           </div>
           <label class="form-label" for="print-assessment-date">Assessment date (optional)
             <input class="form-input" id="print-assessment-date" type="date">
@@ -519,7 +517,7 @@
         </div>
 
         <div style="margin-top: 26px; display: flex; justify-content: flex-end; gap: 12px;">
-          <button class="btn btn-secondary" data-jump-tab="assessment">🔄 Evaluate Another Condition</button>
+          <button class="btn btn-secondary" data-jump-tab="assessment">🔄 Try another topic</button>
           <button class="btn btn-primary btn-print-report" title="Opens browser print dialog — choose 'Save as PDF' to export">🖨️ Print / Save Summary</button>
         </div>
 
@@ -531,9 +529,9 @@
       <section id="guide-pane" class="tab-pane" aria-labelledby="guide-heading" hidden>
 
         <div class="guide-hero">
-          <h2 id="guide-heading" tabindex="-1">Your Health Knowledge Guide</h2>
+          <h2 id="guide-heading" tabindex="-1">Health topics</h2>
           <p>
-            Explore general information about six health topics, possible symptoms, urgent warning signs, and when to seek care. Symptoms vary, and some conditions have few or no symptoms; this guide is educational and cannot diagnose or rule out disease.
+            Read simple information about six health topics, possible symptoms, warning signs, and when to seek help. Some conditions have few or no symptoms. This guide cannot diagnose or rule out an illness.
           </p>
         </div>
 
@@ -556,45 +554,45 @@
 
         <div class="results-header-banner">
           <div>
-            <h2 id="history-heading" tabindex="-1">My Health Assessment Records</h2>
+            <h2 id="history-heading" tabindex="-1">My saved demo results</h2>
             <p class="history-intro">
-              Each entry shows when you ran an assessment, the condition, its demonstration score, and the readings you entered. The score is not a percentage chance of illness or a diagnosis. Records are saved in this browser; Flask may also keep a linked server copy.
+              Each entry shows the date, topic, demo score, and information you entered. The score is not your chance of having an illness or a diagnosis. Results are saved in this browser; the website may also save a copy on its server.
             </p>
           </div>
           <div class="history-actions">
-            <button class="btn btn-sm btn-secondary" id="btn-export-history">⬇️ Export Browser JSON</button>
-            <button class="btn btn-sm btn-secondary" id="btn-clear-history">🗑️ Clear All</button>
+            <button class="btn btn-sm btn-secondary" id="btn-export-history" title="Download a copy of your saved results">⬇️ Download my results</button>
+            <button class="btn btn-sm btn-secondary" id="btn-clear-history">🗑️ Delete my saved results</button>
           </div>
         </div>
 
         <div class="history-toolbar">
-          <label class="form-label" for="history-condition-filter">Compare condition</label>
+          <label class="form-label" for="history-condition-filter">Choose a topic</label>
           <select class="form-select" id="history-condition-filter" aria-label="Choose a condition for history comparison"></select>
-          <span class="history-privacy-note">Trend lines show saved demonstration scores only; they are not clinical measurements or proof of a health change.</span>
+          <span class="history-privacy-note">The chart compares saved demo scores only. It cannot show whether your health has changed.</span>
         </div>
         <p id="history-storage-message" class="history-storage-message" role="status" aria-live="polite" hidden></p>
         <div class="chart-card history-trend-card">
           <div class="chart-card-header">
-            <h3 id="history-trend-title">📈 Demo score history</h3>
-            <span class="history-record-count" id="history-record-count">No assessments yet</span>
+            <h3 id="history-trend-title">📈 My demo score history</h3>
+            <span class="history-record-count" id="history-record-count">No results yet</span>
           </div>
           <div class="chart-container-box">
             <canvas id="historyTrendChart" aria-label="Demonstration score history chart"></canvas>
           </div>
-          <p id="history-trend-empty" class="history-trend-empty">Run more than one assessment for a condition to see a comparison trend.</p>
+          <p id="history-trend-empty" class="history-trend-empty">Save more than one result for a topic to compare demo scores.</p>
         </div>
 
         <div class="history-table-wrapper">
           <table class="history-table">
-            <caption class="history-table-caption">Saved health assessment records</caption>
+            <caption class="history-table-caption">Saved demo results</caption>
             <thead>
               <tr>
                 <th scope="col">Record</th>
                 <th scope="col">Date &amp; Time</th>
-                <th scope="col">Health Condition</th>
+                <th scope="col">Topic</th>
                 <th scope="col">Demo score / 100</th>
-                <th scope="col">Risk Level</th>
-                <th scope="col">Reading details</th>
+                <th scope="col">Demo score band</th>
+                <th scope="col">Details you entered</th>
                 <th scope="col">Action</th>
               </tr>
             </thead>
@@ -604,10 +602,10 @@
           </table>
           <div id="history-empty-state" class="empty-state" style="display: none;">
             <div class="empty-state-icon">📋</div>
-            <p>No records yet. Run an assessment to save your first entry.</p>
+            <p>No saved results yet. Try a topic to save your first one.</p>
           </div>
         </div>
-        <p class="history-comparison-disclaimer">These charts compare saved educational demo scores only. Differences do not prove that your health has improved or worsened, and are not a substitute for a clinician’s assessment.</p>
+        <p class="history-comparison-disclaimer">These charts compare demo scores only. A change does not prove that your health has improved or worsened. Talk with a healthcare professional about health concerns.</p>
 
       </section>
 
@@ -624,27 +622,27 @@
       <header class="modal-header">
         <div class="modal-title-group">
           <span class="modal-icon" aria-hidden="true">🔐</span>
-          <h2 id="gemini-modal-title">Report scanner setup</h2>
+          <h2 id="gemini-modal-title">Set up report reading</h2>
         </div>
         <button type="button" class="btn-close-modal" id="btn-close-gemini-modal" aria-label="Close scanner setup">✕</button>
       </header>
       <div class="modal-body">
-        <p class="modal-desc" id="gemini-modal-description">A Gemini API key is sent only to the Flask service on this computer. Flask keeps a key entered here in memory until restart; it is not written to the browser or project files. You can also set <code>GEMINI_API_KEY</code> before starting Flask.</p>
+        <p class="modal-desc" id="gemini-modal-description">Report reading needs a Google AI key. When you enter it here, it is sent to the website service and kept in memory only until that service restarts. It is not saved in this browser or in the project files. Never enter a key on a website you do not trust.</p>
         <div class="gemini-status-indicator" role="status" aria-live="polite">
           <span class="status-dot" id="modal-status-dot" aria-hidden="true"></span>
           <span id="modal-gemini-status-text">Checking configuration…</span>
         </div>
         <form id="gemini-key-form">
-          <label class="form-label" for="input-gemini-key">Gemini API key</label>
+          <label class="form-label" for="input-gemini-key">Google AI key</label>
           <div class="key-input-wrapper">
             <input class="form-input" id="input-gemini-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="512" required>
             <button type="button" class="btn-toggle-key-visibility" id="btn-toggle-key" aria-label="Show API key" aria-pressed="false">Show</button>
           </div>
-          <div class="modal-help-links"><a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Create a key in Google AI Studio</a></div>
+          <div class="modal-help-links"><a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Get a key from Google AI Studio</a></div>
           <p class="gemini-key-feedback" id="gemini-key-feedback" role="status" aria-live="polite" hidden></p>
           <div class="modal-actions">
-            <button type="button" class="btn btn-secondary" id="btn-clear-gemini-key">Use environment key</button>
-            <button type="submit" class="btn btn-primary">Save for this run</button>
+            <button type="button" class="btn btn-secondary" id="btn-clear-gemini-key">Use server key instead</button>
+            <button type="submit" class="btn btn-primary">Use key for this run</button>
           </div>
         </form>
       </div>
@@ -654,8 +652,8 @@
   <div class="loading-overlay" id="loading-overlay" aria-hidden="true">
     <div class="loading-box">
       <div class="spinner"></div>
-      <h3 class="loading-title">Preparing demonstration result</h3>
-      <p class="loading-status-text" id="loading-step-text" role="status" aria-live="polite">Processing your entered readings…</p>
+      <h3 class="loading-title">Preparing your demo result</h3>
+      <p class="loading-status-text" id="loading-step-text" role="status" aria-live="polite">Preparing your demo result…</p>
     </div>
   </div>
 
@@ -665,7 +663,7 @@
   <footer class="footer">
     <div class="container footer-inner">
       <div>
-        <strong>HealthPulse AI</strong> &bull; Multi-Condition Disease Risk Prediction &amp; Health Analysis System
+        <strong>HealthPulse</strong> &bull; Health learning demo
         <div style="font-size: 0.75rem; margin-top: 3px;">
           College PBL Project &bull; Pure HTML5, CSS3 &amp; Vanilla JavaScript
         </div>

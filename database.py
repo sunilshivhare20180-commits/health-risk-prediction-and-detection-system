@@ -9,7 +9,7 @@ import json
 import os
 import sqlite3
 import tempfile
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -26,6 +26,27 @@ _SCHEMA_SQL = """
         primary_factor TEXT,
         input_data TEXT NOT NULL,
         output_data TEXT NOT NULL
+    )
+"""
+
+_USERS_SCHEMA_SQL = """
+    CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        full_name TEXT NOT NULL,
+        email TEXT NOT NULL UNIQUE,
+        password_hash TEXT NOT NULL,
+        created_at TEXT NOT NULL
+    )
+"""
+
+_LOGIN_ATTEMPTS_SCHEMA_SQL = """
+    CREATE TABLE IF NOT EXISTS login_attempts (
+        attempt_scope TEXT NOT NULL,
+        identifier TEXT NOT NULL,
+        failure_count INTEGER NOT NULL DEFAULT 0,
+        first_failure_at TEXT NOT NULL,
+        locked_until TEXT,
+        PRIMARY KEY (attempt_scope, identifier)
     )
 """
 
@@ -59,6 +80,8 @@ def get_connection():
     conn = sqlite3.connect(db_path, timeout=15)
     conn.row_factory = sqlite3.Row
     conn.execute(_SCHEMA_SQL)
+    conn.execute(_USERS_SCHEMA_SQL)
+    conn.execute(_LOGIN_ATTEMPTS_SCHEMA_SQL)
     return conn
 
 
@@ -152,6 +175,194 @@ def clear_all_predictions():
     try:
         with conn:
             conn.execute("DELETE FROM predictions")
+    finally:
+        conn.close()
+
+
+def get_login_attempt_state(scope, identifier, attempt_window_seconds):
+    """Return a non-expired login failure state for an email or IP address."""
+    conn = get_connection()
+    now = datetime.now(timezone.utc)
+    try:
+        row = conn.execute(
+            """
+            SELECT failure_count, first_failure_at, locked_until
+            FROM login_attempts
+            WHERE attempt_scope = ? AND identifier = ?
+            """,
+            (scope, identifier),
+        ).fetchone()
+        if not row:
+            return {'failure_count': 0, 'locked_until': None}
+
+        first_failure = datetime.fromisoformat(row['first_failure_at'])
+        locked_until = (
+            datetime.fromisoformat(row['locked_until'])
+            if row['locked_until']
+            else None
+        )
+        if locked_until and locked_until > now:
+            return {
+                'failure_count': int(row['failure_count']),
+                'locked_until': locked_until.isoformat()
+            }
+
+        if now - first_failure >= timedelta(seconds=attempt_window_seconds):
+            with conn:
+                conn.execute(
+                    "DELETE FROM login_attempts WHERE attempt_scope = ? AND identifier = ?",
+                    (scope, identifier),
+                )
+            return {'failure_count': 0, 'locked_until': None}
+
+        return {
+            'failure_count': int(row['failure_count']),
+            'locked_until': None
+        }
+    finally:
+        conn.close()
+
+
+def record_login_failure(
+    scope,
+    identifier,
+    attempt_window_seconds,
+    max_failures,
+    lockout_seconds,
+):
+    """Increment a login failure counter and apply a lockout after the threshold."""
+    conn = get_connection()
+    now = datetime.now(timezone.utc)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute(
+            """
+            SELECT failure_count, first_failure_at, locked_until
+            FROM login_attempts
+            WHERE attempt_scope = ? AND identifier = ?
+            """,
+            (scope, identifier),
+        ).fetchone()
+
+        failure_count = 0
+        first_failure = now
+        locked_until = None
+        if row:
+            first_failure = datetime.fromisoformat(row['first_failure_at'])
+            existing_lock = (
+                datetime.fromisoformat(row['locked_until'])
+                if row['locked_until']
+                else None
+            )
+            if existing_lock and existing_lock > now:
+                locked_until = existing_lock
+            elif now - first_failure < timedelta(seconds=attempt_window_seconds):
+                failure_count = int(row['failure_count'])
+            else:
+                first_failure = now
+
+        failure_count += 1
+        if failure_count >= max_failures:
+            locked_until = now + timedelta(seconds=lockout_seconds)
+
+        conn.execute(
+            """
+            INSERT INTO login_attempts (
+                attempt_scope, identifier, failure_count, first_failure_at, locked_until
+            ) VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(attempt_scope, identifier) DO UPDATE SET
+                failure_count = excluded.failure_count,
+                first_failure_at = excluded.first_failure_at,
+                locked_until = excluded.locked_until
+            """,
+            (
+                scope,
+                identifier,
+                failure_count,
+                first_failure.isoformat(),
+                locked_until.isoformat() if locked_until else None,
+            ),
+        )
+        conn.commit()
+        return {
+            'failure_count': failure_count,
+            'locked_until': locked_until.isoformat() if locked_until else None
+        }
+    except (sqlite3.Error, ValueError, OverflowError):
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def clear_login_failures(scope, identifier):
+    """Clear login failure state for an email or IP address."""
+    conn = get_connection()
+    try:
+        with conn:
+            conn.execute(
+                "DELETE FROM login_attempts WHERE attempt_scope = ? AND identifier = ?",
+                (scope, identifier),
+            )
+    finally:
+        conn.close()
+
+
+def create_user(full_name, email, password_hash):
+    """Create a new user account and return the inserted user dictionary."""
+    conn = get_connection()
+    created_at = datetime.now().isoformat(timespec='seconds')
+    normalized_email = email.strip().lower()
+    try:
+        with conn:
+            cursor = conn.execute(
+                """
+                INSERT INTO users (full_name, email, password_hash, created_at)
+                VALUES (?, ?, ?, ?)
+                """,
+                (full_name.strip(), normalized_email, password_hash, created_at),
+            )
+            user_id = cursor.lastrowid
+        return {
+            'id': user_id,
+            'full_name': full_name.strip(),
+            'email': normalized_email,
+            'created_at': created_at,
+        }
+    finally:
+        conn.close()
+
+
+def get_user_by_email(email):
+    """Fetch a user record by normalized email address, or None if not found."""
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            """
+            SELECT id, full_name, email, password_hash, created_at
+            FROM users
+            WHERE email = ?
+            """,
+            (email.strip().lower(),),
+        ).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def get_user_by_id(user_id):
+    """Fetch a user record (without password hash) by primary key id."""
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            """
+            SELECT id, full_name, email, created_at
+            FROM users
+            WHERE id = ?
+            """,
+            (int(user_id),),
+        ).fetchone()
+        return dict(row) if row else None
     finally:
         conn.close()
 

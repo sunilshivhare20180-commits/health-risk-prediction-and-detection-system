@@ -11,3 +11,4 @@ train_models.py
 generate_datasets.py
 test_system.py
 requirements-dev.txt
+.flask_secret

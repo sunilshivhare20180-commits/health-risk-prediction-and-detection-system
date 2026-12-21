@@ -14,6 +14,9 @@ import json
 import time
 import base64
 import re
+import secrets
+import tempfile
+from datetime import timedelta
 from io import BytesIO
 import urllib.error
 import urllib.request
@@ -30,6 +33,7 @@ if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
 from flask import Flask, request, jsonify, send_from_directory
+import auth
 import database
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -37,9 +41,44 @@ DATA_DIR = os.path.join(BASE_DIR, 'data')
 MODELS_DIR = os.path.join(BASE_DIR, 'saved_models')
 VIZ_DIR = os.path.join(BASE_DIR, 'visualizations')
 
+
+def _resolve_secret_key():
+    env_key = os.environ.get('SECRET_KEY', '').strip() or os.environ.get('FLASK_SECRET_KEY', '').strip()
+    if env_key:
+        return env_key
+    secret_dir = BASE_DIR if os.access(BASE_DIR, os.W_OK) else tempfile.gettempdir()
+    secret_path = os.path.join(secret_dir, '.flask_secret')
+    try:
+        if os.path.exists(secret_path):
+            with open(secret_path, 'r', encoding='utf-8') as f:
+                existing = f.read().strip()
+                if existing:
+                    return existing
+        generated = secrets.token_hex(32)
+        with open(secret_path, 'w', encoding='utf-8') as f:
+            f.write(generated)
+        return generated
+    except OSError:
+        return secrets.token_hex(32)
+
+
+def _env_flag(name):
+    return os.environ.get(name, '').strip().lower() in {'1', 'true', 'yes', 'on'}
+
+
 app = Flask(__name__, static_folder=BASE_DIR)
+app.secret_key = _resolve_secret_key()
 app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024
 app.config['GEMINI_SESSION_API_KEY'] = ''
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['SESSION_COOKIE_SECURE'] = (
+    bool(os.environ.get('VERCEL') or os.environ.get('VERCEL_ENV'))
+    or _env_flag('HEALTHPULSE_SECURE_COOKIES')
+)
+app.config['SESSION_COOKIE_NAME'] = 'healthpulse_session'
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
+app.register_blueprint(auth.auth_bp)
 
 REPORT_MAX_BYTES = 8 * 1024 * 1024
 REPORT_CONFIDENCE_THRESHOLD = 0.85
@@ -423,6 +462,7 @@ def add_cors_headers(response):
 # FRONTEND STATIC ROUTES
 # --------------------------------------------------------------------------
 @app.route('/')
+@auth.login_required_page
 def serve_index():
     return send_from_directory(BASE_DIR, 'index.html')
 
@@ -430,7 +470,7 @@ def serve_index():
 def serve_static(path):
     normalized = path.replace('\\', '/')
     if normalized == 'index.html':
-        return send_from_directory(BASE_DIR, 'index.html')
+        return auth.login_required_page(lambda: send_from_directory(BASE_DIR, 'index.html'))()
     if normalized == 'manifest.json':
         return send_from_directory(BASE_DIR, 'manifest.json', mimetype='application/manifest+json')
     if normalized == 'sw.js':
@@ -464,6 +504,7 @@ def health_check():
 
 
 @app.route('/api/gemini/status', methods=['GET'])
+@auth.login_required_api
 def gemini_status():
     api_key, source = _get_active_gemini_key()
     return jsonify({
@@ -474,6 +515,7 @@ def gemini_status():
 
 
 @app.route('/api/gemini/key', methods=['POST'])
+@auth.login_required_api
 def set_gemini_key():
     if not _is_local_control_request():
         return jsonify({'error': 'Gemini key settings are available only from this computer.'}), 403
@@ -496,6 +538,7 @@ def set_gemini_key():
 
 
 @app.route('/api/history', methods=['GET', 'DELETE'])
+@auth.login_required_api
 def prediction_history():
     if not _is_local_control_request():
         return jsonify({'error': 'Assessment history is available only from this computer.'}), 403
@@ -506,6 +549,7 @@ def prediction_history():
 
 
 @app.route('/api/history/<record_id>', methods=['DELETE'])
+@auth.login_required_api
 def delete_prediction_history(record_id):
     if not _is_local_control_request():
         return jsonify({'error': 'Assessment history is available only from this computer.'}), 403
@@ -514,6 +558,7 @@ def delete_prediction_history(record_id):
     return jsonify({'deleted': record_id})
 
 @app.route('/api/predict', methods=['POST'])
+@auth.login_required_api
 def predict():
     payload = request.get_json(force=True, silent=True)
     if not isinstance(payload, dict):
@@ -531,6 +576,9 @@ def predict():
 
     pkg = LOADED_PACKAGES[cond_id]
     model = pkg['model']
+    calibrator = pkg.get('calibrator')
+    probability_model = calibrator if calibrator is not None else model
+    probability_calibrated = calibrator is not None
     model_name = pkg.get('model_name')
     if not model_name:
         model_name = {
@@ -574,13 +622,25 @@ def predict():
     X_df = pd.DataFrame([vector], columns=features)
     X_scaled = scaler.transform(X_df)
 
-    # Scikit-Learn Inference
-    proba = model.predict_proba(X_scaled)[0]
-    risk_prob = float(proba[1]) # probability of positive class
+    # Prefer the calibrated artifact while retaining support for older packages.
+    proba = probability_model.predict_proba(X_scaled)[0]
+    classes = getattr(probability_model, 'classes_', None)
+    if classes is None:
+        positive_class_index = 1
+    else:
+        positive_class_indices = np.flatnonzero(np.asarray(classes) == 1)
+        if len(positive_class_indices) != 1:
+            raise ValueError(f'Model for {cond_id} must expose exactly one positive class labeled 1.')
+        positive_class_index = int(positive_class_indices[0])
+    risk_prob = float(proba[positive_class_index])
+    if not np.isfinite(risk_prob) or not 0 <= risk_prob <= 1:
+        raise ValueError(f'Model for {cond_id} returned an invalid positive-class probability.')
+    decision_threshold = float(pkg.get('decision_threshold', 0.5))
+    if not np.isfinite(decision_threshold) or not 0 <= decision_threshold <= 1:
+        raise ValueError(f'Model for {cond_id} has an invalid positive-class decision threshold.')
 
-    # Convert the model's uncalibrated positive-class output to a 0-100 demo scale.
+    # This is a demo score, not a medical probability, even when model probabilities are calibrated.
     risk_score = int(round(risk_prob * 100))
-    risk_score = max(5, min(98, risk_score))
 
     if risk_score >= 65:
         risk_level = 'High Risk'
@@ -625,10 +685,12 @@ def predict():
         'conditionId': cond_id,
         'title': f"{pkg['condition_name']} Assessment",
         'riskScore': risk_score,
+        'predictedClass': int(risk_prob >= decision_threshold),
         'riskLevel': risk_level,
         'badgeClass': badge_class,
         'confidence': confidence,
         'primaryModel': model_name,
+        'probabilityCalibrated': probability_calibrated,
         'factors': factors_list[:8],
         'imputedInputs': [
             FEATURE_DISPLAY_NAMES.get(feature, feature.replace('_', ' ').title())
@@ -661,6 +723,7 @@ def predict():
     return jsonify(result_payload)
 
 @app.route('/api/explain', methods=['POST'])
+@auth.login_required_api
 def explain():
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
@@ -695,32 +758,27 @@ def explain():
             or not np.isfinite(confidence) or not 0 <= confidence <= 100):
         return jsonify({'error': 'Prediction confidence must be a finite number from 0 to 100.'}), 400
 
-    top_factor = factors[0]['name'].strip()[:100] if factors else 'Health readings'
-    if not top_factor:
-        top_factor = 'Health readings'
-
-    # Keep explanations aligned with the limits of synthetic, uncalibrated demo outputs.
-    condition_name = LOADED_PACKAGES.get(cond_id, {}).get('condition_name', cond_id.replace('_', ' ').title())
+    # Keep explanations aligned with the limits of synthetic demo outputs.
     score_band = 'higher' if score >= 65 else 'middle' if score >= 30 else 'lower'
     narrative = (
-        f"The {condition_name} demo returned a **{score_band} score band ({score} out of 100)**. "
-        "These bands are internal to this educational app; the score is not a validated estimate of your personal chance of disease. "
-        f"The model ranked **{top_factor}** as more important overall. This ranking comes from training examples; it does not explain this individual result or prove a cause."
+        f"Your demo score is in the **{score_band} range ({score} out of 100)**. "
+        "It shows how this website's example system scored made-up data; it is not your chance of having an illness. "
+        "The points do not show what caused a health problem or what your answers mean medically."
     )
     priority = (
-        "Use the result as a learning aid. If you have concerns about your health or readings, discuss the actual measurements with a qualified clinician."
+        "Use this page to learn how the demo works. If you have health concerns or questions about your actual readings, talk with a healthcare professional."
     )
 
     key_takeaways = [
-        {'title': 'Model’s highest-ranked input', 'text': f"The model ranked {top_factor} as more important overall, based on training examples. This does not explain the individual result or prove a cause."},
+        {'title': 'What the points mean', 'text': "The demo assigns points to some answers. These points do not explain your health or prove a cause."},
         {'title': 'Suggested next step', 'text': priority},
-        {'title': 'Top class probability', 'text': f"The displayed {confidence}% is uncalibrated and does not measure diagnostic certainty."}
+        {'title': 'About the percentage', 'text': f"The {confidence}% shown is an output from the example system. It is not medical certainty or your chance of having an illness."}
     ]
 
     return jsonify({
         'narrative': narrative,
         'keyTakeaways': key_takeaways,
-        'disclaimer': 'This educational project uses synthetic demonstration data and is not a validated screening tool or medical diagnosis.'
+        'disclaimer': 'This learning demo uses made-up example data. It cannot diagnose an illness or replace professional medical advice.'
     })
 
 # --------------------------------------------------------------------------
@@ -1047,6 +1105,7 @@ def _validate_extracted_report(model_result, condition_id, filename, source_text
 
 
 @app.route('/api/extract_report', methods=['POST'])
+@auth.login_required_api
 def extract_report():
     condition_id = request.form.get('condition', '') if request.files else ''
     filename = 'clinical_note.txt'

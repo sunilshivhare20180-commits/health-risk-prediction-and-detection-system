@@ -96,6 +96,24 @@ const HealthCharts = {
       alcoholexposure: ['alcohol'],
       hepaticsymptomsjaundice: ['jaundice']
     };
+    const readableFactorNames = {
+      cardiachistorysmoking: 'Heart history and smoking',
+      polyuriaandpolydipsiasigns: 'Thirst and urination',
+      geneticsandsedentaryroutine: 'Activity and family history',
+      dietarysodiumintake: 'Salty and packaged foods',
+      stressandsleepdeficit: 'Stress and sleep',
+      pulsefamilytrait: 'Resting pulse and family history',
+      cardiacarrhythmiacad: 'Heart disease or irregular heartbeat',
+      smokingbmi: 'Smoking and body size',
+      neurologicalwarningsignstia: 'Sudden numbness, weakness, or speech trouble',
+      urineproteinleakage: 'Protein in urine',
+      systolicglomerularpressure: 'Top blood pressure number',
+      peripheraledemadiabetes: 'Swelling and diabetes history',
+      altasttransaminases: 'ALT and AST (liver blood tests)',
+      alcoholexposure: 'Alcohol use',
+      hepaticsymptomsjaundice: 'Yellow skin or eyes and other symptoms',
+      ecgstdepression: 'ECG exercise-test reading'
+    };
     const items = (Array.isArray(factorsList) ? factorsList : [])
       .filter(item => item && typeof item === 'object' && item.name)
       .map(item => {
@@ -117,7 +135,7 @@ const HealthCharts = {
         const answerParts = inputIds.map(formatInputValue).filter(Boolean);
 
         return {
-          name: field?.label || originalName,
+          name: field?.label || readableFactorNames[normalizedName] || originalName,
           value: answerParts.length ? answerParts.join('; ') : option?.label || valueWithUnit,
           points: Number(item.contribution),
           guide,
@@ -132,7 +150,7 @@ const HealthCharts = {
     if (!items.length) {
       const emptyMessage = document.createElement('p');
       emptyMessage.className = 'factor-reference-empty';
-      emptyMessage.textContent = 'Input reference details are not available for this assessment.';
+      emptyMessage.textContent = 'Details for this demo are not available.';
       referenceGrid.appendChild(emptyMessage);
     }
     items.forEach((item, index) => {
@@ -143,7 +161,7 @@ const HealthCharts = {
       const title = document.createElement('div');
       const rank = document.createElement('p');
       rank.className = 'factor-reference-rank';
-      rank.textContent = `Rank ${index + 1}`;
+      rank.textContent = `Point item ${index + 1}`;
       const name = document.createElement('h4');
       name.id = `factor-reference-name-${index + 1}`;
       name.textContent = item.name;
@@ -165,7 +183,7 @@ const HealthCharts = {
       const referenceBlock = document.createElement('div');
       referenceBlock.className = 'factor-reference-section';
       const referenceTitle = document.createElement('h5');
-      referenceTitle.textContent = 'Common health reference';
+      referenceTitle.textContent = 'General health information';
       const referenceText = document.createElement('p');
       referenceText.textContent = item.guide?.text
         || 'There is no single numeric reference for this category. Its points are specific to this app.';
@@ -183,11 +201,11 @@ const HealthCharts = {
       const pointsBlock = document.createElement('div');
       pointsBlock.className = 'factor-reference-section factor-reference-scoring';
       const pointsTitle = document.createElement('h5');
-      pointsTitle.textContent = 'How this app assigns points';
+      pointsTitle.textContent = 'What the demo points mean';
       const pointsText = document.createElement('p');
-      pointsText.textContent = item.pointRule || (isModel
-        ? 'These model-weighted demo points are allocated from overall feature importance. There is no fixed answer-by-answer rule, and the points do not show how your answer changed the result.'
-        : 'This point contribution comes from the app’s demonstration scoring rules. It is not a clinical point standard.');
+      pointsText.textContent = isModel
+        ? 'The example system assigns points based on patterns in made-up examples. This does not show what your answers mean for your health.'
+        : 'The demo assigns points to some answers using simple made-up rules. These points are not medical measurements or a health rating.';
       pointsBlock.append(pointsTitle, pointsText);
       card.append(heading, answerBlock, referenceBlock, pointsBlock);
       referenceGrid.appendChild(card);
@@ -207,11 +225,11 @@ const HealthCharts = {
       if (profileCanvas) profileCanvas.hidden = true;
       if (profileFallback) {
         profileFallback.hidden = false;
-        profileFallback.textContent = 'Point details are not available for this assessment.';
+        profileFallback.textContent = 'The demo point details are not available.';
       }
       if (fallback) {
         fallback.hidden = false;
-        fallback.textContent = 'Point details are not available for this assessment.';
+        fallback.textContent = 'The demo point details are not available.';
       }
       return;
     }
@@ -221,11 +239,11 @@ const HealthCharts = {
       if (profileCanvas) profileCanvas.hidden = true;
       if (profileFallback) {
         profileFallback.hidden = false;
-        profileFallback.textContent = 'The charts could not load. The point guide below still shows the ranking and explanations.';
+        profileFallback.textContent = 'The charts could not load. The guide below still explains the demo points.';
       }
       if (fallback) {
         fallback.hidden = false;
-        fallback.textContent = 'The charts could not load. See the point guide below for the ranking and explanations.';
+        fallback.textContent = 'The charts could not load. See the guide below for an explanation of the demo points.';
       }
       return;
     }
@@ -296,7 +314,7 @@ const HealthCharts = {
       }
     };
     const maxLabel = isModel
-      ? 'Model-weighted demo points, allocated using overall feature importance'
+      ? 'Example-system points based on patterns in sample data'
       : 'Points added by the app’s hand-written demonstration rules';
     profileCanvas.setAttribute('aria-label', `Radar chart showing the demo points assigned to the top ${items.length} inputs. A point farther from the centre means more points. ${maxLabel}.`);
     canvas.setAttribute('aria-label', `Horizontal bar chart ranking the top ${items.length} inputs by ${maxLabel}. Point values and entered answers are also available in the table below.`);

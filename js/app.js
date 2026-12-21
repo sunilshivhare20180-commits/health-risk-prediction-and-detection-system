@@ -8,20 +8,20 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 const FIELD_GUIDANCE = {
-  glucose: ['Blood glucose', 'A single reading varies with meals, timing, and testing method. Fasting status matters; compare results with a clinician and your laboratory’s reference interval.'],
+  glucose: ['Blood glucose', 'A single reading varies with meals, timing, and testing method. Whether you had fasted matters; compare results with a healthcare professional and the normal range on your lab report.'],
   avgGlucose: ['Average glucose', 'This is the average serum glucose value used by this screening form. It is not the same as a laboratory-confirmed diagnosis.'],
-  hba1c: ['HbA1c', 'HbA1c estimates average blood sugar over roughly the previous 2–3 months. A value around 5.7–6.4% is commonly considered above the usual range and 6.5% or higher may meet a diabetes threshold, but diagnosis requires appropriate clinical testing.'],
-  creatinine: ['Creatinine', 'Creatinine is a waste product measured in blood and used with other information to estimate kidney filtration. Typical adult reference intervals are often roughly 0.6–1.3 mg/dL, but vary with age, muscle mass, sex, pregnancy, and laboratory method.'],
-  bun: ['Blood urea nitrogen (BUN)', 'BUN is a blood measurement related to protein breakdown and kidney clearance. Many adult labs use a reference interval near 7–20 mg/dL; hydration, diet, medicines, and lab methods can affect it.'],
+  hba1c: ['HbA1c', 'HbA1c estimates average blood sugar over roughly the previous 2–3 months. A value around 5.7–6.4% is commonly considered above the usual range and 6.5% or higher may meet a diabetes threshold, but diagnosis requires appropriate blood tests and review by a healthcare professional.'],
+  creatinine: ['Creatinine', 'Creatinine is a waste product measured in blood. Healthcare professionals consider it with other details to understand how the kidneys are working. The expected range varies between people and laboratories.'],
+  bun: ['Blood urea nitrogen (BUN)', 'BUN is a blood-test result related to how the body breaks down protein and clears waste. Food, medicines, hydration, and lab methods can affect it.'],
   totalBilirubin: ['Total bilirubin', 'Bilirubin is a pigment processed by the liver. Many adult labs use a total bilirubin range near 0.2–1.2 mg/dL. A result outside your lab’s range needs interpretation with symptoms and other tests.'],
   directBilirubin: ['Direct bilirubin', 'Direct bilirubin is the portion processed by the liver. Many adult labs use a value at or below about 0.3 mg/dL; ranges vary by laboratory and the whole liver panel matters.'],
-  alt: ['ALT', 'ALT is an enzyme found mostly in liver cells. Reference intervals differ by lab and person; an elevated value alone does not identify the cause.'],
-  ast: ['AST', 'AST is an enzyme found in the liver and other tissues. Reference intervals differ by lab; clinicians interpret it alongside ALT and other findings.'],
+  alt: ['ALT', 'ALT is an enzyme found mostly in liver cells. Normal ranges differ between labs and people; a high result alone does not identify the cause.'],
+  ast: ['AST', 'AST is an enzyme found in the liver and other tissues. Normal ranges differ between labs; healthcare professionals review it alongside ALT and other results.'],
   bmi: ['Body mass index (BMI)', 'BMI is weight relative to height and is a screening measure, not a direct measure of body fat or an individual diagnosis. Adult categories may not apply equally to every population.'],
-  systolic: ['Systolic blood pressure', 'The upper blood-pressure number measures pressure while the heart contracts. One reading does not diagnose hypertension; use properly taken repeat readings and clinical advice.'],
-  diastolic: ['Diastolic blood pressure', 'The lower blood-pressure number measures pressure between heartbeats. One reading does not diagnose hypertension; use properly taken repeat readings and clinical advice.'],
-  albumin: ['Urine albumin', 'Albumin in urine can be a sign of kidney stress, but results depend on the test type and should be interpreted by a clinician.'],
-  cholesterol: ['Total cholesterol', 'Total cholesterol is one part of cardiovascular assessment; clinicians also consider LDL, HDL, triglycerides, age, and other risk factors.']
+  systolic: ['Systolic blood pressure', 'The upper blood-pressure number measures pressure while the heart contracts. One reading does not diagnose high blood pressure; use properly taken repeat readings and ask a healthcare professional for advice.'],
+  diastolic: ['Diastolic blood pressure', 'The lower blood-pressure number measures pressure between heartbeats. One reading does not diagnose high blood pressure; use properly taken repeat readings and ask a healthcare professional for advice.'],
+  albumin: ['Urine albumin', 'Albumin in urine can be a sign of kidney stress, but results depend on the test and should be reviewed by a healthcare professional.'],
+  cholesterol: ['Total cholesterol', 'This is one part of a cholesterol blood test. The rest of the report and your health history may also matter.']
 };
 
 const App = {
@@ -48,6 +48,7 @@ const App = {
     this.setupGeminiKeyModal();
     this.setupVoiceAssistant();
     this.setupPWAInstall();
+    this.setupAuthSession();
     this.checkScannerStatus();
     this.renderHistory();
   },
@@ -72,7 +73,7 @@ const App = {
           <h3 class="condition-card-title">${c.title}</h3>
           <p class="condition-card-desc">${c.summary}</p>
           <div class="condition-card-footer">
-            <span class="select-btn-text">Select Assessment →</span>
+            <span class="select-btn-text">Choose this topic →</span>
           </div>
         </button>
       `;
@@ -141,10 +142,10 @@ const App = {
 
     container.innerHTML = `
       <button type="button" class="btn-preset" data-preset="healthy">
-        <span class="preset-dot healthy"></span> Sample readings A
+        <span class="preset-dot healthy"></span> Example answers A (lower demo score)
       </button>
       <button type="button" class="btn-preset" data-preset="high_risk">
-        <span class="preset-dot high"></span> Sample readings B
+        <span class="preset-dot high"></span> Example answers B (higher demo score)
       </button>
     `;
 
@@ -156,7 +157,7 @@ const App = {
           this.populateForm(data);
           btn.classList.add('active');
           const demoNote = document.getElementById('preset-demo-feedback');
-          if (demoNote) demoNote.textContent = `${btn.textContent.trim()} loaded for demonstration. Review and edit every value before continuing.`;
+          if (demoNote) demoNote.textContent = `${btn.textContent.trim()} loaded. These are made-up answers. Review and edit every value before continuing.`;
           setTimeout(() => btn.classList.remove('active'), 400);
         }
       });
@@ -186,16 +187,15 @@ const App = {
     if (!container) return;
 
     const groups = [
-      { id: 'about', title: 'About you', description: 'Basic details used by this demonstration model.', fields: cond.fields.filter(field => ['age', 'gender'].includes(field.id)) },
-      { id: 'measurements', title: 'Measurements', description: 'Enter values as shown on your report, including the displayed units.', fields: cond.fields.filter(field => !['age', 'gender'].includes(field.id) && field.type === 'number') },
-      { id: 'history', title: 'Health history and habits', description: 'Choose the options that best match your information.', fields: cond.fields.filter(field => !['age', 'gender'].includes(field.id) && field.type !== 'number') }
+      { id: 'about', title: 'About you', description: 'Share only what you know.', fields: cond.fields.filter(field => ['age', 'gender'].includes(field.id)) },
+      { id: 'measurements', title: 'Numbers from your records', description: 'Enter a number only if you can find it on your own report.', fields: cond.fields.filter(field => !['age', 'gender'].includes(field.id) && field.type === 'number') },
+      { id: 'history', title: 'Questions about your health and habits', description: 'Choose an answer if you know it, or leave it as “Skip”.', fields: cond.fields.filter(field => !['age', 'gender'].includes(field.id) && field.type !== 'number') }
     ].filter(group => group.fields.length);
 
     const renderField = f => {
       const helperId = `field-help-text-${f.id}`;
       const errorId = `field-error-${f.id}`;
       const guidance = FIELD_GUIDANCE[f.id];
-      const exampleOption = f.type === 'select' ? f.options.find(option => option.value === f.default) : null;
       const helperText = f.type === 'select'
         ? [f.hint || 'Choose the option that best matches your own information.', 'Optional — choose “Skip” if unknown.'].filter(Boolean).join(' · ')
         : [f.default !== undefined ? `Example: ${f.default}${f.unit ? ` ${f.unit}` : ''} (demo value)` : '', f.hint || '', 'Optional — leave blank if unknown.'].filter(Boolean).join(' · ');
@@ -209,13 +209,13 @@ const App = {
               <option value="" selected>Skip — unknown / not available</option>
               ${optionsHtml}
             </select>
-            <p class="field-helper" id="${helperId}">${helperText}${exampleOption ? ` Example choice: ${exampleOption.label}.` : ''}</p>
+            <p class="field-helper" id="${helperId}">${helperText}</p>
             <p class="field-error" id="${errorId}" hidden></p>
             ${guidance ? `
               <details class="field-help">
-                <summary>More about this measure</summary>
+                <summary>What does this mean?</summary>
                 <p><strong>${guidance[0]}:</strong> ${guidance[1]}</p>
-                <p class="field-help-note">General information only. Use the reference interval printed with your own laboratory result.</p>
+                <p class="field-help-note">General information only. Use the normal range printed with your own lab result.</p>
               </details>
             ` : ''}
           </div>
@@ -241,9 +241,9 @@ const App = {
           <p class="field-error" id="${errorId}" hidden></p>
           ${guidance ? `
             <details class="field-help">
-              <summary>More about this measure</summary>
+              <summary>What does this mean?</summary>
               <p><strong>${guidance[0]}:</strong> ${guidance[1]}</p>
-              <p class="field-help-note">General information only. Use the reference interval printed with your own laboratory result.</p>
+              <p class="field-help-note">General information only. Use the normal range printed with your own lab result.</p>
             </details>
           ` : ''}
           <div id="badge-live-${f.id}" class="calc-badge" style="display: none;"></div>
@@ -697,9 +697,9 @@ const App = {
 
     const message = document.getElementById('form-validation-message');
     if (message) {
-      message.textContent = this.currentCondition === 'diabetes' && (hasHeight || hasWeight)
-        ? 'Height and weight must both be entered to calculate BMI. Or enter another diabetes reading or answer you know.'
-        : 'Enter at least one reading or answer used by this assessment. You can leave all other fields blank.';
+    message.textContent = this.currentCondition === 'diabetes' && (hasHeight || hasWeight)
+      ? 'To work out body mass index (BMI), enter both height and weight. Or leave them blank and enter another blood-sugar reading or answer you know.'
+      : 'Please enter at least one answer or reading you know. You can leave everything else blank.';
       message.hidden = false;
       message.focus();
     }
@@ -767,7 +767,7 @@ const App = {
     }
   },
 
-  showLoadingOverlay(show, message = 'Processing clinical parameters...') {
+  showLoadingOverlay(show, message = 'Preparing your demo result…') {
     const overlay = document.getElementById('loading-overlay');
     const text = document.getElementById('loading-step-text');
     const form = document.getElementById('dynamic-health-form');
@@ -804,19 +804,17 @@ const App = {
     const factorChartDescription = document.getElementById('factor-chart-description');
     const factorChartUnit = document.getElementById('factor-chart-unit');
     const factorProfileDescription = document.getElementById('factor-profile-description');
-    if (factorChartTitle) factorChartTitle.textContent = 'Which inputs have the most points?';
+    if (factorChartTitle) factorChartTitle.textContent = 'Which answers got the most points?';
     if (factorChartDescription) factorChartDescription.textContent = pred.primaryModel
-      ? 'Longer bars mean more of the model’s overall training importance was allocated here. These points do not show how an individual answer changed the score. See the guide below for your answers and common health references.'
-      : 'Longer bars mean more points were added by the app’s demonstration rules. These points are not medical risk units. See the guide below for your answers and common health references.';
+      ? 'Longer bars mean the example system generally gives that answer more weight. This does not show what caused your score or what your answers mean medically.'
+      : 'Longer bars mean the demo gave that answer more points. This is not a measure of your health.';
     if (factorProfileDescription) factorProfileDescription.textContent = pred.primaryModel
-      ? 'Each spoke is an input. Farther from the centre means more demo points were allocated using the model’s overall training importance; it does not show the effect of your answer. The guide below explains the points and references.'
-      : 'Each spoke is an input. Farther from the centre means the app’s demonstration rules added more points for it; this does not show medical severity. The guide below explains the points and references.';
-    if (factorChartUnit) factorChartUnit.textContent = pred.primaryModel ? 'Model-weighted points' : 'Points added';
+      ? 'This chart shows how much weight the example system generally gives to each answer. It does not measure your health.'
+      : 'This chart shows which answers the demo gave points to. These points do not measure your health.';
+    if (factorChartUnit) factorChartUnit.textContent = 'Demo points';
     const nextStep = document.getElementById('results-next-step-text');
     if (nextStep) {
-      const suggestedStep = pred.recs?.monitoring?.[0] || pred.recs?.lifestyle?.[0]
-        || 'Use the readings and questions in this demo as a starting point for a conversation with a qualified clinician.';
-      nextStep.textContent = suggestedStep;
+      nextStep.textContent = 'This demo cannot assess your health. If you have symptoms or concerns about your readings, discuss them with a healthcare professional.';
     }
     const note = document.getElementById('results-data-note');
     if (note) {
@@ -824,30 +822,74 @@ const App = {
         this.setBackendPredictionStatus(Boolean(HealthAPI.config.lastBackendIssue));
       }
       const backendNotice = HealthAPI.config.lastBackendIssue
-        ? `The Flask prediction could not be used (${HealthAPI.config.lastBackendIssue}), so local demonstration rules produced this result. Start or reconnect Flask with trained models and run the assessment again to use model predictions. This 0–100 score uses synthetic educational data; it is not a validated personal probability or diagnosis. A low score does not rule out an emergency.`
-        : 'This 0–100 demo score uses synthetic demonstration data. Its bands are not clinical thresholds, and it is not a validated personal probability or diagnosis. A low score does not rule out a health problem or emergency. Seek medical help for severe or sudden symptoms.';
+        ? 'The example model was unavailable, so the app used its simple demo scoring instead. This score is not a medical result or your chance of having an illness. A low score cannot rule out a health problem or emergency.'
+        : pred.primaryModel && pred.probabilityCalibrated !== true
+          ? 'This site is using an older example model whose scores have not been adjusted using validation data. The number is not your chance of having an illness. Please ask the site owner to update the model. A low score cannot rule out a health problem or emergency.'
+        : 'This example model was trained using made-up data. Its score is not a medical result or your chance of having an illness. A low score cannot rule out a health problem or emergency. Get urgent medical help for severe or sudden symptoms.';
       note.textContent = HealthAPI.config.lastHistoryIssue
         ? `${backendNotice} ${HealthAPI.config.lastHistoryIssue}`
         : backendNotice;
       if (Array.isArray(pred.imputedInputs) && pred.imputedInputs.length) {
         const supplied = Number.isFinite(pred.providedInputCount) ? pred.providedInputCount : 'some';
         const total = Number.isFinite(pred.totalModelInputs) ? pred.totalModelInputs : 'all';
-        note.textContent += ` You supplied ${supplied} of ${total} model inputs. Missing inputs estimated from the model training data: ${pred.imputedInputs.join(', ')}. Treat this result as especially limited.`;
+        const conditionFields = HealthConditions[conditionId]?.fields || [];
+        const missingLabels = pred.imputedInputs.map(fieldId => (
+          conditionFields.find(field => field.id === fieldId)?.label
+          || String(fieldId).replace(/([a-z])([A-Z])/g, '$1 $2')
+        ));
+        note.textContent += ` You entered ${supplied} of ${total} requested details. The app filled in missing details using its example data: ${missingLabels.join(', ')}. This makes the demo result even less useful.`;
       } else if (Array.isArray(pred.imputedInputs) && pred.imputedInputs.length === 0
           && Number.isFinite(pred.totalModelInputs)) {
-        note.textContent += ` You supplied all ${pred.totalModelInputs} model inputs.`;
+        note.textContent += ` You entered all ${pred.totalModelInputs} requested details.`;
       }
     }
 
-    // Biomarker Chips Summary
+    // Summary of details used by the demo.
     const chipsContainer = document.getElementById('biomarkers-chips-container');
     if (chipsContainer) {
+      const readableFactorNames = {
+        'Blood Pressure': 'Blood pressure',
+        'Serum Cholesterol': 'Total cholesterol',
+        'Chest Pain Pattern': 'Chest pain or discomfort',
+        'ECG ST Depression': 'ECG exercise-test reading',
+        'Cardiac History & Smoking': 'Heart history and smoking',
+        'Age Factor': 'Age',
+        'Fasting Blood Sugar': 'Fasting blood sugar',
+        'HbA1c Glycation': 'HbA1c (average blood sugar test)',
+        'Body Mass Index (BMI)': 'Body mass index (BMI)',
+        'Polyuria & Polydipsia Signs': 'Thirst and urination',
+        'Genetics & Sedentary Routine': 'Activity and family history',
+        'Systolic Blood Pressure': 'Top blood pressure number',
+        'Diastolic Blood Pressure': 'Bottom blood pressure number',
+        'Dietary Sodium Intake': 'Salty and packaged foods',
+        'Stress & Sleep Deficit': 'Stress and sleep',
+        'Pulse & Family Trait': 'Resting pulse and family history',
+        'Age Risk Factor': 'Age',
+        'Hypertension History': 'High blood pressure history',
+        'Cardiac Arrhythmia / CAD': 'Heart disease or irregular heartbeat',
+        'Serum Glucose': 'Blood sugar',
+        'Smoking & BMI': 'Smoking and body size',
+        'Neurological Warning Signs (TIA)': 'Sudden numbness, weakness, or speech trouble',
+        'Serum Creatinine': 'Creatinine (blood test)',
+        'Blood Urea Nitrogen (BUN)': 'Blood urea nitrogen (BUN)',
+        'Urine Protein Leakage': 'Protein in urine',
+        'Systolic Glomerular Pressure': 'Top blood pressure number',
+        'Peripheral Edema & Diabetes': 'Swelling and diabetes history',
+        'Total Bilirubin': 'Total bilirubin (blood test)',
+        'ALT & AST Transaminases': 'ALT and AST (liver blood tests)',
+        'Alcohol Exposure': 'Alcohol use',
+        'Hepatic Symptoms / Jaundice': 'Yellow skin or eyes and other symptoms'
+      };
       const chips = pred.factors.map(factor => {
         const chip = document.createElement('article');
         chip.className = 'biomarker-chip';
         const label = document.createElement('div');
         label.className = 'chip-label';
-        label.textContent = factor.name;
+        const conditionFields = HealthConditions[conditionId]?.fields || [];
+        const readableName = conditionFields.find(field => field.id === factor.name)?.label
+          || readableFactorNames[factor.name]
+          || factor.name;
+        label.textContent = readableName;
         const value = document.createElement('div');
         value.className = 'chip-value';
         value.textContent = factor.value;
@@ -855,7 +897,7 @@ const App = {
         guideButton.type = 'button';
         guideButton.className = 'factor-guide-link';
         guideButton.dataset.openGuide = conditionId;
-        guideButton.textContent = 'Learn about this condition →';
+        guideButton.textContent = 'Learn about this topic →';
         chip.append(label, value, guideButton);
         return chip;
       });
@@ -935,28 +977,28 @@ const App = {
     const relatedAreas = {
       diabetes: [
         ['kidney', 'Persistent high blood sugar is associated with kidney health risks over time. This form does not estimate kidney function.'],
-        ['heart', 'Diabetes-related factors can overlap with cardiovascular risk. This is an association, not a heart-risk estimate.']
+        ['heart', 'Some factors linked with diabetes may also relate to heart and blood vessel health. This is not a heart-risk estimate.']
       ],
       heart: [
-        ['hypertension', 'Blood pressure is an important factor to monitor alongside cardiovascular health.'],
-        ['stroke', 'Some cardiovascular risk factors also matter for stroke prevention. This does not estimate stroke risk.']
+        ['hypertension', 'Blood pressure is important to monitor for heart and blood vessel health.'],
+        ['stroke', 'Some factors linked with heart and blood vessel health also matter for stroke prevention. This does not estimate stroke risk.']
       ],
       hypertension: [
-        ['kidney', 'Persistent high blood pressure can affect kidney health; a separate clinical assessment is needed.'],
-        ['heart', 'Blood pressure is one factor considered in a cardiovascular assessment.'],
+        ['kidney', 'Ongoing high blood pressure can affect kidney health; a healthcare professional can review this separately.'],
+        ['heart', 'Blood pressure is one factor considered when checking heart and blood vessel health.'],
         ['stroke', 'Blood pressure is an important factor in stroke prevention and should be interpreted with repeat readings.']
       ],
       stroke: [
-        ['heart', 'Some cardiovascular factors overlap with stroke prevention. This does not calculate heart risk.'],
+        ['heart', 'Some factors related to heart and blood vessel health also matter for stroke prevention. This does not calculate heart risk.'],
         ['hypertension', 'Blood pressure is an important factor to monitor when discussing stroke prevention.']
       ],
       kidney: [
         ['hypertension', 'Kidney health and blood pressure can affect each other; this card does not infer a cause.'],
-        ['heart', 'Kidney and cardiovascular health may share risk factors; a clinician can interpret both assessments.']
+        ['heart', 'Kidney and heart health may share some risk factors; a healthcare professional can review both.']
       ],
       liver: [
         ['diabetes', 'Some liver and metabolic health factors can overlap; this card does not infer diabetes.'],
-        ['heart', 'Some metabolic factors are relevant to cardiovascular health; consider a separate assessment if appropriate.']
+        ['heart', 'Some blood-sugar-related factors also matter for heart and blood vessel health; consider a separate check if appropriate.']
       ]
     };
     const links = relatedAreas[conditionId] || [];
@@ -979,7 +1021,7 @@ const App = {
         const reading = Number.isFinite(glucose) && glucose >= 126
           ? `fasting glucose ${glucose} mg/dL`
           : `HbA1c ${hba1c}%`;
-        summary.textContent = `Your recorded ${reading} is above a commonly used screening cutoff. Persistent high blood sugar can be associated with kidney and cardiovascular health over time; this does not show that either condition is present.`;
+        summary.textContent = `Your recorded ${reading} is above a level commonly used to decide whether more checks may be needed. Ongoing high blood sugar can affect kidney and heart health over time; this does not show that either condition is present.`;
       } else if (elevatedPressure) {
         summary.textContent = `Your recorded blood pressure (${data.systolic}/${data.diastolic} mmHg) is above common screening levels. Persistent high readings can be relevant to kidney, heart, and stroke prevention; a single screening is not a diagnosis.`;
       } else {
@@ -1057,12 +1099,30 @@ const App = {
   },
 
   /**
-   * Render AI Explanation and Recommendations
+   * Return general next steps that do not treat demo scores as personal medical advice.
+   */
+  getGeneralGuidance() {
+    return {
+      diet: [
+        'This demo cannot tell you what to eat. Food needs differ from person to person, so ask a healthcare professional before making major changes.'
+      ],
+      lifestyle: [
+        'This demo cannot recommend an exercise plan for you. Ask a healthcare professional what is safe if you have symptoms or concerns.'
+      ],
+      monitoring: [
+        'Show your actual readings and reports to a healthcare professional, who can explain them in context and tell you whether any test should be repeated.',
+        'Do not start, stop, or change medicines or treatment because of a demo score.'
+      ]
+    };
+  },
+
+  /**
+   * Render the explanation and general next steps.
    */
   renderExplanation(conditionId, pred, aiResult) {
     const cond = HealthConditions[conditionId];
     document.getElementById('expl-condition-icon').textContent = cond.icon;
-    document.getElementById('expl-condition-title').textContent = `${cond.title} - Explanation & General Guidance`;
+    document.getElementById('expl-condition-title').textContent = `${cond.title}: understand this demo`;
 
     const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -1086,25 +1146,25 @@ const App = {
       `).join('');
     }
 
-    // Action plan lists
+    const guidance = this.getGeneralGuidance();
     const dietList = document.getElementById('rec-dietary-list');
     const lifeList = document.getElementById('rec-lifestyle-list');
     const monitorList = document.getElementById('rec-monitoring-list');
 
     if (dietList) {
-      dietList.innerHTML = pred.recs.diet.map(r => `
+      dietList.innerHTML = guidance.diet.map(r => `
         <li class="rec-item"><span class="rec-icon">🥗</span><span>${r}</span></li>
       `).join('');
     }
 
     if (lifeList) {
-      lifeList.innerHTML = pred.recs.lifestyle.map(r => `
+      lifeList.innerHTML = guidance.lifestyle.map(r => `
         <li class="rec-item"><span class="rec-icon">🏃</span><span>${r}</span></li>
       `).join('');
     }
 
     if (monitorList) {
-      monitorList.innerHTML = pred.recs.monitoring.map(r => `
+      monitorList.innerHTML = guidance.monitoring.map(r => `
         <li class="rec-item"><span class="rec-icon">📋</span><span>${r}</span></li>
       `).join('');
     }
@@ -1172,10 +1232,10 @@ const App = {
     const summaryDetails = makeElement('div', 'print-summary-details');
     summaryDetails.appendChild(makeElement('p', '', `Assessment: ${condition.title}`));
     summaryDetails.appendChild(makeElement('p', '', prediction.primaryModel
-      ? `Top class probability: ${prediction.confidence}% (uncalibrated; not diagnostic confidence)`
-      : 'Top class probability: not calculated by the local demonstration rules.'));
+      ? `Example-system percentage: ${prediction.confidence}%. This is not your chance of having an illness.`
+      : 'The simple demo score does not calculate a percentage chance of illness.'));
     if (prediction.factors && prediction.factors.length) {
-      const largestInputLabel = prediction.primaryModel ? 'Model’s highest-ranked input' : 'Item with most points from demo rules';
+      const largestInputLabel = prediction.primaryModel ? 'Detail the example system gave most weight to' : 'Detail given the most demo points';
       summaryDetails.appendChild(makeElement('p', '', `${largestInputLabel}: ${prediction.factors[0].name} (${prediction.factors[0].value}); this is not a proven cause.`));
     }
     const meter = makeElement('div', 'print-meter');
@@ -1209,11 +1269,11 @@ const App = {
         const item = makeElement('article', 'print-finding');
         item.appendChild(makeElement('strong', '', factor.name));
         item.appendChild(makeElement('p', '', prediction.primaryModel
-          ? `Your answer: ${factor.value} · ${factor.contribution} allocated demo points from overall model importance; not a personal effect.`
-          : `Your answer: ${factor.value} · ${factor.contribution} points added by a demo rule; not medical risk units.`));
+          ? `Your answer: ${factor.value} · ${factor.contribution} demo points. This does not show the effect of your answer on your health.`
+          : `Your answer: ${factor.value} · ${factor.contribution} demo points. These are not medical measurements.`));
         topFactors.appendChild(item);
       });
-      addSection(prediction.primaryModel ? 'Inputs with the most model-weighted points' : 'Inputs adding the most demo points', topFactors);
+      addSection('Details with the most demo points', topFactors);
     }
 
     if (window.HealthCharts?.factorProfileChartInstance?.toBase64Image) {
@@ -1251,11 +1311,11 @@ const App = {
       addSection('Key findings', findings);
     }
 
-    const recommendations = prediction.recs || {};
+    const recommendations = this.getGeneralGuidance();
     [
-      ['Diet & nutrition', recommendations.diet],
-      ['Daily habits & activity', recommendations.lifestyle],
-      ['Monitoring & follow-up', recommendations.monitoring]
+      ['Food and drink', recommendations.diet],
+      ['Everyday habits and movement', recommendations.lifestyle],
+      ['Questions to discuss with a healthcare professional', recommendations.monitoring]
     ].forEach(([heading, items]) => {
       if (items && items.length) {
         const content = makeElement('div', 'print-recommendation');
@@ -1268,7 +1328,7 @@ const App = {
     for (let line = 0; line < 4; line += 1) {
       notes.appendChild(makeElement('div', 'print-writing-line'));
     }
-    addSection('Notes for your clinician', notes);
+    addSection('Notes for your healthcare professional', notes);
 
     const questions = makeElement('ol', 'doctor-questions-list');
     [
@@ -1276,12 +1336,12 @@ const App = {
       'Should any of these readings or laboratory tests be repeated or confirmed?',
       'What follow-up, monitoring targets, or symptoms should I discuss with you?'
     ].forEach(question => questions.appendChild(makeElement('li', '', question)));
-    addSection('Questions to ask your doctor', questions);
+    addSection('Questions to ask a healthcare professional', questions);
 
     const sigBlock = makeElement('div', 'print-slip-signature-block');
     const sigCol1 = makeElement('div', 'print-sig-col');
     sigCol1.appendChild(makeElement('div', 'print-sig-line'));
-    sigCol1.appendChild(makeElement('span', 'print-sig-label', 'Reviewing Clinician / Stamp'));
+    sigCol1.appendChild(makeElement('span', 'print-sig-label', 'Reviewed by / stamp'));
     const sigCol2 = makeElement('div', 'print-sig-col');
     sigCol2.appendChild(makeElement('div', 'print-sig-line'));
     sigCol2.appendChild(makeElement('span', 'print-sig-label', 'Date & Verification'));
@@ -1292,7 +1352,7 @@ const App = {
     disclaimer.appendChild(makeElement('strong', '', 'Important: educational information only · Inputs are not independently verified'));
     disclaimer.appendChild(makeElement('p', '', explanation.disclaimer ||
       'This educational model output is not a diagnosis or a substitute for professional medical advice. Consult a qualified healthcare professional about symptoms or health concerns.'));
-    disclaimer.appendChild(makeElement('p', '', `Summary generated ${generatedAt.toLocaleString()}. Values were supplied in the app and should be checked against the original records with a clinician.`));
+    disclaimer.appendChild(makeElement('p', '', `Summary generated ${generatedAt.toLocaleString()}. Check these values against the original reports with a healthcare professional.`));
     report.appendChild(disclaimer);
 
     return true;
@@ -1613,7 +1673,7 @@ const App = {
         if (!recordId) return;
         const record = HealthAPI.getHistory().find(item => item.id === recordId);
         const scope = record?.serverRecordId
-          ? 'this browser and its linked Flask database record'
+          ? 'this browser and its saved copy on the website'
           : 'this browser';
         const legacyNotice = record && !record.serverRecordId
           ? ' Older server records without a link are removed with Clear All.'
@@ -1638,8 +1698,8 @@ const App = {
     if (btn) {
       btn.addEventListener('click', async () => {
         const prompt = HealthAPI.config.serverHistoryAvailable === false
-          ? 'Delete all saved assessments from this browser? This cannot be undone.'
-          : 'Delete browser history and every assessment stored in this Flask server database? This cannot be undone.';
+          ? 'Delete all saved results from this browser? This cannot be undone.'
+          : 'Delete all saved results from this browser and the website? This cannot be undone.';
         if (!window.confirm(prompt)) return;
         await HealthAPI.clearHistory();
         this.renderHistory();
@@ -1710,50 +1770,50 @@ const App = {
     let predictionUnavailable = false;
     const updateStatus = (checking = false) => {
       if (checking) {
-        text.textContent = 'Checking Flask connection…';
+        text.textContent = 'Checking result options…';
         dot.className = 'status-dot simulated';
       } else if (this.backendModeTouched && !HealthAPI.config.useBackend) {
-        text.textContent = 'Local demo rules selected';
+        text.textContent = 'Using simple demo score';
         dot.className = 'status-dot simulated';
       } else if (HealthAPI.config.useBackend && predictionUnavailable) {
-        text.textContent = 'Flask prediction unavailable · local rules used';
+        text.textContent = 'Using simple demo score';
         dot.className = 'status-dot simulated';
       } else if (backendConnected && availableModels === 0) {
-        text.textContent = 'Flask connected · local demo rules';
+        text.textContent = 'Using simple demo score';
         dot.className = 'status-dot simulated';
       } else if (HealthAPI.config.useBackend && backendConnected && availableModels > 0
           && !supportsPartialInputImputation) {
-        text.textContent = 'Flask connected · restart required';
+        text.textContent = 'Using simple demo score';
         dot.className = 'status-dot simulated';
       } else if (HealthAPI.config.useBackend && backendConnected && availableModels > 0) {
-        text.textContent = `Flask connected · ${availableModels}/6 models`;
+        text.textContent = 'Using trained demo score';
         dot.className = 'status-dot';
       } else if (!backendConnected && !this.backendModeTouched) {
-        text.textContent = 'Flask unavailable · demo fallback';
+        text.textContent = 'Using simple demo score';
         dot.className = 'status-dot simulated';
       } else if (HealthAPI.config.useBackend) {
-        text.textContent = 'Flask unavailable · demo fallback';
+        text.textContent = 'Using simple demo score';
         dot.className = 'status-dot simulated';
       } else {
-        text.textContent = 'Local demo rules selected';
+        text.textContent = 'Using simple demo score';
         dot.className = 'status-dot simulated';
       }
       btn.setAttribute('aria-pressed', String(HealthAPI.config.useBackend));
       if (checking) {
-        btn.title = 'Checking Flask. Local demo rules are available if it is not running.';
+        btn.title = 'The site has two ways to make a demo score. Both use made-up examples and neither gives medical advice.';
       } else if (HealthAPI.config.useBackend && predictionUnavailable) {
-        btn.title = 'This result used local rules. Start or reconnect Flask with trained models, then run the assessment again.';
+        btn.title = 'This result used a simple demo score because the trained demo was unavailable.';
       } else if (HealthAPI.config.useBackend && backendConnected && availableModels > 0
           && !supportsPartialInputImputation) {
-        btn.title = 'This Flask server is out of date and cannot estimate missing readings. Restart it using the current project files.';
+        btn.title = 'The trained demo needs an updated website service to use missing answers.';
       } else if (HealthAPI.config.useBackend && backendConnected && availableModels > 0) {
-        btn.title = 'Flask is connected. Click to switch to local demo rules.';
+        btn.title = 'Click to switch to the simple demo score. The other demo uses made-up examples.';
       } else if (backendConnected) {
-        btn.title = 'Flask is running, but no trained models are loaded. Local demo rules are available.';
+        btn.title = 'The trained demo is unavailable. The simple demo score is still available.';
       } else if (HealthAPI.config.useBackend) {
-        btn.title = 'Flask is unavailable. Start python app.py to use trained models; local demo rules remain available.';
+        btn.title = 'The trained demo is unavailable. The simple demo score is still available.';
       } else {
-        btn.title = 'Local demo rules are selected. Click to try Flask models.';
+        btn.title = 'Click to switch to the other demo score. It uses made-up examples.';
       }
     };
     this.setBackendPredictionStatus = unavailable => {
@@ -1795,7 +1855,7 @@ const App = {
           updateStatus();
         })
         .catch(() => {
-          markOffline('The local rules work without Flask. Start python app.py to use the saved ML models.');
+          markOffline('The simple demo score works without the website service. Start it to use the trained demo.');
         });
     };
 
@@ -2073,11 +2133,11 @@ const App = {
       if (changedInputs.length === 0) {
         deltaBadge.textContent = 'No scenario changes';
       } else if (scoreChange < 0) {
-        deltaBadge.textContent = `Local rule score: ${Math.abs(scoreChange)} points lower`;
+        deltaBadge.textContent = `Demo score: ${Math.abs(scoreChange)} points lower`;
       } else if (scoreChange > 0) {
-        deltaBadge.textContent = `Local rule score: ${scoreChange} points higher`;
+        deltaBadge.textContent = `Demo score: ${scoreChange} points higher`;
       } else {
-        deltaBadge.textContent = 'Local rule score unchanged';
+        deltaBadge.textContent = 'Demo score unchanged';
       }
       deltaBadge.className = 'what-if-delta-badge';
     }
@@ -2232,26 +2292,26 @@ const App = {
       if (offlineBanner) offlineBanner.hidden = true;
       if (statusEl) {
         statusEl.textContent = status.configured
-          ? `Gemini scanner ready (${status.source === 'session' ? 'this Flask session' : 'server environment'}; ${status.model}).`
-          : isLocalHost
-            ? 'Gemini key not configured. Add one here or set GEMINI_API_KEY before starting Flask.'
-            : 'Gemini key not configured on this server. Ask the site owner to configure it.';
+        ? 'Report reader is ready.'
+        : isLocalHost
+          ? 'Report reading needs a Google AI key. Set it up here to use this feature.'
+          : 'Report reading is not set up yet. Please contact the website owner.';
         statusEl.dataset.state = status.configured ? 'ready' : 'warning';
       }
       if (dotEl) dotEl.className = `status-dot ${status.configured ? 'active' : 'warning'}`;
       if (modalTextEl) {
         modalTextEl.textContent = status.configured
-          ? `Configured via ${status.source === 'session' ? 'this Flask session' : 'environment'} (${status.model}).`
-          : 'No Gemini API key is configured.';
+          ? 'A Google AI key is set up for this run.'
+          : 'No Google AI key is set up.';
       }
     } catch (_error) {
       if (offlineBanner) offlineBanner.hidden = false;
       if (statusEl) {
-        statusEl.textContent = 'Flask scanner service is unavailable. Start it with python app.py.';
+        statusEl.textContent = 'The report reader is not running. Start the website service to use it.';
         statusEl.dataset.state = 'offline';
       }
       if (dotEl) dotEl.className = 'status-dot';
-      if (modalTextEl) modalTextEl.textContent = 'Flask service unavailable.';
+      if (modalTextEl) modalTextEl.textContent = 'The website service is not available.';
     }
   },
 
@@ -2374,15 +2434,15 @@ const App = {
 
       // Handle browsers without SpeechRecognition or opened via file://
       if (!SpeechRecognition) {
-        if (heading) heading.textContent = 'Voice capture not supported in this browser';
-        if (liveText) liveText.textContent = 'Web Speech API is supported in Google Chrome, Microsoft Edge, and Safari. You can use the quick test box below to paste or type your spoken phrase.';
+        if (heading) heading.textContent = 'Voice input is not available here';
+        if (liveText) liveText.textContent = 'Your browser does not support voice input. You can type or paste your readings below instead.';
         manualInput?.focus();
         return;
       }
 
       if (isFileProtocol) {
-        if (heading) heading.textContent = 'Microphone requires local server (http://)';
-        if (liveText) liveText.textContent = 'Chrome blocks speech recognition on direct file:// URLs. Start Flask with "python app.py" and open http://127.0.0.1:5000/ to enable microphone capture, or test by typing/pasting below.';
+        if (heading) heading.textContent = 'Open the website to use voice input';
+        if (liveText) liveText.textContent = 'Voice input is not available when the site is opened directly as a file. Open the site through its local service to use the microphone, or type your readings below.';
         manualInput?.focus();
         return;
       }
@@ -2650,7 +2710,7 @@ const App = {
       event.preventDefault();
       const key = keyInput?.value.trim() || '';
       if (!key) {
-        showFeedback('Enter a Gemini API key first.', 'error');
+        showFeedback('Enter your Google AI key first.', 'error');
         keyInput?.focus();
         return;
       }
@@ -2660,11 +2720,11 @@ const App = {
         const status = await HealthAPI.setGeminiKey(key);
         if (keyInput) keyInput.value = '';
         showFeedback(status.configured
-          ? 'Key stored in Flask memory for this run. It is not saved in the browser or project files.'
-          : 'No key is configured.', 'success');
+          ? 'Your key is being used for this run. It is not saved in this browser or in the project files.'
+          : 'No key is set up.', 'success');
         await this.checkScannerStatus();
       } catch (error) {
-        showFeedback(error.message || 'The key could not be stored by Flask.', 'error');
+        showFeedback(error.message || 'The key could not be saved for this run.', 'error');
       } finally {
         if (submitBtn) submitBtn.disabled = false;
       }
@@ -2676,11 +2736,11 @@ const App = {
         const status = await HealthAPI.setGeminiKey('');
         if (keyInput) keyInput.value = '';
         showFeedback(status.configured
-          ? 'Using the GEMINI_API_KEY environment setting.'
-          : 'The session key was removed; no environment key is configured.', 'success');
+          ? 'Using the key already set up for the website.'
+          : 'The key was removed. Report reading is not set up.', 'success');
         await this.checkScannerStatus();
       } catch (error) {
-        showFeedback(error.message || 'The session key could not be reset.', 'error');
+        showFeedback(error.message || 'The key could not be removed.', 'error');
       } finally {
         resetBtn.disabled = false;
       }
@@ -2746,8 +2806,8 @@ const App = {
     if (progressFill) progressFill.style.width = '15%';
     if (progressText) {
       progressText.textContent = ['jpg', 'jpeg', 'png', 'pdf'].includes(ext)
-        ? 'Sending document to Flask for Gemini visual transcription and field extraction…'
-        : 'Sending document to Flask for evidence-checked field extraction…';
+        ? 'Reading the text in your file…'
+        : 'Looking for readings in your file…';
     }
     try {
       const result = await ReportParser.processFile(file);
@@ -2794,7 +2854,7 @@ const App = {
     if (iconEl) iconEl.textContent = '📕';
 
     if (progressFill) progressFill.style.width = '50%';
-    if (progressText) progressText.textContent = `Scanning ${sample.title}…`;
+    if (progressText)     progressText.textContent = `Opening the ${sample.title} example…`;
 
     setTimeout(() => {
       if (progressFill) progressFill.style.width = '100%';
@@ -2826,14 +2886,14 @@ const App = {
     const allMatches = result.matches || [];
 
     if (result.status === 'not_medical' || result.is_medical_report === false) {
-      summaryEl.textContent = `🚫 0 of ${cond.fields.length} fields detected. ${result.message || 'This document was not identified as a genuine medical report. No values were filled.'}`;
+      summaryEl.textContent = `🚫 No readings were copied. ${result.message || 'This does not look like a health report, so the form was not changed.'}`;
       chipsContainer.replaceChildren();
       if (missingEl) {
         missingEl.hidden = false;
         missingEl.innerHTML = `
           <div class="missing-fields-header">
-            <strong>Enter readings manually below for ${cond.title}:</strong>
-            <span>Click any field to jump directly to it:</span>
+            <strong>You can enter your own information below for ${cond.title}:</strong>
+            <span>Choose a question to jump to it:</span>
           </div>
           <div class="missing-fields-chips">
             ${cond.fields.map(field => `<button type="button" class="missing-field-chip" data-target="field-${field.id}">${field.label} &darr;</button>`).join('')}
@@ -2886,8 +2946,8 @@ const App = {
     // Render extracted chips
     const reviewWarning = result.reviewWarning ? ` ${result.reviewWarning}` : '';
     summaryEl.textContent = matchingFields.length
-      ? `✅ ${matchingFields.length} of ${cond.fields.length} fields detected for ${cond.title}. ${result.message || 'Review each value; nothing is submitted automatically.'}${reviewWarning}`
-      : `${result.message || 'No confident readings were detected for this condition. Enter values manually.'}${reviewWarning}`;
+      ? `✅ Found ${matchingFields.length} value${matchingFields.length === 1 ? '' : 's'} for ${cond.title}. Check each one against your report; nothing is submitted automatically.${reviewWarning}`
+      : `No readings could be copied for this topic. You can enter any information you know below.${reviewWarning}`;
 
     chipsContainer.replaceChildren(...allMatches.filter(m => condFieldIds.has(m.fieldId)).map(m => {
       const chip = document.createElement('div');
@@ -2988,6 +3048,20 @@ const App = {
           .catch(err => console.warn('[PWA] Service Worker registration failed:', err));
       });
     }
+  },
+
+  setupAuthSession() {
+    const logoutBtn = document.getElementById('btn-logout');
+    if (!logoutBtn) return;
+
+    logoutBtn.addEventListener('click', async () => {
+      logoutBtn.disabled = true;
+      try {
+        await fetch('/api/auth/logout', { method: 'POST' });
+      } finally {
+        window.location.assign('/login');
+      }
+    });
   },
 
   clearUploadedReport() {

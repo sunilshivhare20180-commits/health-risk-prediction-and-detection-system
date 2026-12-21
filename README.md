@@ -127,6 +127,8 @@ UTF-8 text reports and text-based PDFs are checked against selectable source tex
    ```
 3. Optionally choose another supported Gemini model with `GEMINI_MODEL` (default: `gemini-2.5-flash`). Flask serves the app on loopback (`127.0.0.1`) for local use. When deployed, set `GEMINI_API_KEY` in the host's private environment-variable settings; same-origin browser requests use the deployed Flask host. Never expose the key to site visitors or allow browser JavaScript to configure a shared production key.
 
+For a non-Vercel HTTPS deployment, set `HEALTHPULSE_SECURE_COOKIES=1` so authentication cookies are marked Secure. Vercel deployments enable Secure cookies automatically.
+
 Do not commit the key or place it in frontend JavaScript. Uploaded documents are transmitted to Google for processing, so upload only documents you are authorized to share and remove identifiers when possible. Extraction is a review aid: detected fields are limited to the selected assessment, uncertain or out-of-range values are omitted, and the app never submits an assessment automatically. A publicly deployed instance should add request-rate limits and abuse protection to guard the provider quota. Built-in sample reports are local demonstrations and do not call Gemini.
 
 ### Assessment history and storage
@@ -145,20 +147,11 @@ Do not commit the key or place it in frontend JavaScript. Uploaded documents are
 
 ## 🔬 Machine Learning Evaluation Summary
 
-For each condition, the pipeline reserves a stratified 20% holdout set for final reporting. It selects among Logistic Regression, Decision Tree, and Random Forest using stratified cross-validation on the other 80%: mean F1 is the primary criterion, with mean recall as a tie-breaker. Scaling is fitted inside each validation fold. The holdout set is not used to select the model.
+For each condition, the pipeline reserves a stratified 20% holdout set for final reporting. The three candidate classifiers use balanced class weights. Sigmoid probability calibration is fitted within training folds, and a separate class-decision cutoff is selected from out-of-fold training probabilities to maximize F1 (recall breaks ties). This keeps the probability score distinct from the cutoff used to label a model output positive. The holdout set is not used for model selection, calibration, or cutoff selection. The saved metrics include recall, Brier score, and ROC AUC as well as accuracy, precision, and F1.
 
-The checked-in packages were generated with this selection rule. With dependencies installed, run `python train_models.py` to repeat training and replace the saved model packages, metric summary, and confusion matrices. The reported holdout metrics below are for the selected models; the holdout split is kept out of the model-selection process.
+The pre-existing checked-in model packages and metric table were generated before class weighting and probability calibration were added. They are legacy artifacts and will continue to produce uncalibrated scores until replaced. With dependencies installed, run `python train_models.py` to regenerate the saved packages, metric summary, and confusion matrices, then restart Flask to load the new packages.
 
-| Condition | Selected inference model | Accuracy | Precision | Recall | F1-Score |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| ❤️ **Heart Disease** | Logistic Regression | **80.00%** | **76.19%** | **59.26%** | **66.67%** |
-| 🩸 **Type-2 Diabetes** | Logistic Regression | **92.08%** | **55.56%** | **25.00%** | **34.48%** |
-| ⚡ **Hypertension** | Decision Tree | **86.67%** | **50.00%** | **6.25%** | **11.11%** |
-| 🧠 **Stroke Risk** | Logistic Regression | **81.25%** | **64.71%** | **40.00%** | **49.44%** |
-| 🩺 **Kidney Disease** | Logistic Regression | **89.58%** | **82.61%** | **69.09%** | **75.25%** |
-| 🧪 **Liver Disease** | Logistic Regression | **90.83%** | **85.19%** | **56.10%** | **67.65%** |
-
-The checked-in datasets are generated synthetic demonstrations based on chosen statistical distributions, not patient cohorts or the named source datasets. These holdout metrics are not clinical validation. Hypertension recall is 6.25% and diabetes recall is 25.00% on this split, so these models miss many positive cases and are not suitable for diagnosis or clinical screening. Comparison charts and confusion matrices are saved in `visualizations/`.
+The datasets are generated synthetic demonstrations based on chosen statistical distributions, not patient cohorts or the named source datasets. Calibration only describes probabilities against those synthetic data; it does not make the outputs real-world medical probabilities or validate them for diagnosis or screening. Comparison charts and confusion matrices are saved in `visualizations/`.
 
 ---
 

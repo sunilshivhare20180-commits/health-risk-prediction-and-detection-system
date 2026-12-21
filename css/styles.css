@@ -6049,3 +6049,32 @@ body {
     overflow-y: auto;
   }
 }
+
+/* ── Minimal Header Logout Button ───────────────────────────────────────── */
+.btn-logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: var(--r-md, 8px);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-sub);
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+
+.btn-logout:hover {
+  border-color: var(--risk-high, #ef4444);
+  color: var(--risk-high, #ef4444);
+}
+
+@media (max-width: 620px) {
+  .btn-logout {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+}

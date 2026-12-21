@@ -13,6 +13,7 @@ Implements:
 import os
 import sys
 import json
+from inspect import signature
 import joblib
 
 # Ensure UTF-8 output on Windows consoles
@@ -25,7 +26,9 @@ import matplotlib
 matplotlib.use('Agg') # Headless rendering for backend
 import matplotlib.pyplot as plt
 
-from sklearn.model_selection import StratifiedKFold, cross_validate, train_test_split
+from sklearn.calibration import CalibratedClassifierCV
+from sklearn.base import clone
+from sklearn.model_selection import StratifiedKFold, cross_val_predict, train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
@@ -33,7 +36,8 @@ from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (
     accuracy_score, precision_score, recall_score, f1_score,
-    confusion_matrix, ConfusionMatrixDisplay, roc_curve, auc
+    confusion_matrix, ConfusionMatrixDisplay, brier_score_loss,
+    precision_recall_curve, roc_auc_score, roc_curve, auc
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -83,6 +87,39 @@ CONDITIONS = [
     }
 ]
 
+
+def make_calibrated_classifier(classifier, cv):
+    """Build a sigmoid-calibrated classifier across supported scikit-learn versions."""
+    estimator_arg = (
+        'estimator'
+        if 'estimator' in signature(CalibratedClassifierCV).parameters
+        else 'base_estimator'
+    )
+    return CalibratedClassifierCV(
+        method='sigmoid',
+        cv=cv,
+        **{estimator_arg: classifier}
+    )
+
+
+def select_f1_threshold(y_true, positive_probabilities):
+    precision, recall, thresholds = precision_recall_curve(y_true, positive_probabilities)
+    if not len(thresholds):
+        raise ValueError('A decision threshold cannot be selected without validation scores.')
+
+    f1_scores = 2 * precision[:-1] * recall[:-1] / np.maximum(
+        precision[:-1] + recall[:-1],
+        np.finfo(float).eps
+    )
+    best_f1 = float(np.max(f1_scores))
+    best_indices = np.flatnonzero(np.isclose(f1_scores, best_f1))
+    best_index = max(
+        best_indices,
+        key=lambda index: (recall[index], -thresholds[index])
+    )
+    return float(thresholds[best_index]), best_f1, float(recall[best_index])
+
+
 def train_and_evaluate_condition(config):
     cond_id = config['id']
     cond_name = config['name']
@@ -115,36 +152,46 @@ def train_and_evaluate_condition(config):
 
     # 4. Define Scikit-Learn Classifiers
     models = {
-        'Logistic Regression': LogisticRegression(max_iter=1000, random_state=42),
-        'Decision Tree': DecisionTreeClassifier(max_depth=6, min_samples_split=10, random_state=42),
-        'Random Forest (Ensemble)': RandomForestClassifier(n_estimators=100, max_depth=8, random_state=42)
+        'Logistic Regression': LogisticRegression(max_iter=1000, class_weight='balanced', random_state=42),
+        'Decision Tree': DecisionTreeClassifier(max_depth=6, min_samples_split=10, class_weight='balanced', random_state=42),
+        'Random Forest (Ensemble)': RandomForestClassifier(n_estimators=100, max_depth=8, class_weight='balanced', random_state=42)
     }
 
     selection_results = {}
     for name, classifier in models.items():
-        cv_result = cross_validate(
-            make_pipeline(StandardScaler(), classifier),
+        calibrated_classifier = make_calibrated_classifier(classifier, selection_cv)
+        oof_probabilities = cross_val_predict(
+            make_pipeline(StandardScaler(), calibrated_classifier),
             X_train,
             y_train,
             cv=selection_cv,
-            scoring={'f1': 'f1', 'recall': 'recall'},
-            error_score='raise'
+            method='predict_proba'
+        )
+        positive_class_index = int(np.flatnonzero(np.asarray(np.unique(y_train)) == 1)[0])
+        oof_positive_probabilities = oof_probabilities[:, positive_class_index]
+        decision_threshold, cv_f1, cv_recall = select_f1_threshold(
+            y_train,
+            oof_positive_probabilities
         )
         selection_results[name] = {
-            'mean_f1': float(np.mean(cv_result['test_f1'])),
-            'mean_recall': float(np.mean(cv_result['test_recall']))
+            'f1': cv_f1,
+            'recall': cv_recall,
+            'decision_threshold': decision_threshold,
+            'brier_score': float(brier_score_loss(y_train, oof_positive_probabilities)),
+            'roc_auc': float(roc_auc_score(y_train, oof_positive_probabilities))
         }
 
-    # F1 balances precision and recall; mean recall breaks exact F1 ties.
+    # Tune the decision cutoff on training-only out-of-fold probabilities.
     best_model_name = max(
         models,
-        key=lambda name: (selection_results[name]['mean_f1'], selection_results[name]['mean_recall'])
+        key=lambda name: (selection_results[name]['f1'], selection_results[name]['recall'])
     )
     selected_cv = selection_results[best_model_name]
     print(
         f"Selected {best_model_name} by {cv_splits}-fold training CV "
-        f"(mean F1: {selected_cv['mean_f1'] * 100:.2f}%, "
-        f"mean recall: {selected_cv['mean_recall'] * 100:.2f}%)."
+        f"(out-of-fold F1: {selected_cv['f1'] * 100:.2f}%, "
+        f"recall: {selected_cv['recall'] * 100:.2f}%, "
+        f"decision cutoff: {selected_cv['decision_threshold']:.3f})."
     )
 
     # 5. Fit preprocessing on the full outer training partition only.
@@ -154,17 +201,24 @@ def train_and_evaluate_condition(config):
 
     results = {}
     best_model_obj = None
+    best_calibrator = None
 
     print(f"\n{'Algorithm':<28} | {'Accuracy':<10} | {'Precision':<10} | {'Recall':<10} | {'F1-Score':<10}")
     print("-" * 75)
 
-    for name, clf in models.items():
-        # Train
+    for name, candidate in models.items():
+        clf = clone(candidate)
         clf.fit(X_train_scaled, y_train)
+        calibrated_model = make_calibrated_classifier(
+            clone(candidate),
+            StratifiedKFold(n_splits=cv_splits, shuffle=True, random_state=42)
+        )
+        calibrated_model.fit(X_train_scaled, y_train)
 
-        # Predict
-        y_pred = clf.predict(X_test_scaled)
-        # Metrics
+        decision_threshold = selection_results[name]['decision_threshold']
+        positive_class_index = int(np.flatnonzero(calibrated_model.classes_ == 1)[0])
+        positive_probabilities = calibrated_model.predict_proba(X_test_scaled)[:, positive_class_index]
+        y_pred = (positive_probabilities >= decision_threshold).astype(int)
         acc = accuracy_score(y_test, y_pred)
         prec = precision_score(y_test, y_pred, zero_division=0)
         rec = recall_score(y_test, y_pred, zero_division=0)
@@ -175,8 +229,13 @@ def train_and_evaluate_condition(config):
             'precision': round(prec * 100, 2),
             'recall': round(rec * 100, 2),
             'f1_score': round(f1 * 100, 2),
-            'selection_cv_f1': round(selection_results[name]['mean_f1'] * 100, 2),
-            'selection_cv_recall': round(selection_results[name]['mean_recall'] * 100, 2),
+            'decision_threshold': round(decision_threshold, 4),
+            'brier_score': round(float(brier_score_loss(y_test, positive_probabilities)), 4),
+            'roc_auc': round(float(roc_auc_score(y_test, positive_probabilities)) * 100, 2),
+            'selection_cv_f1': round(selection_results[name]['f1'] * 100, 2),
+            'selection_cv_recall': round(selection_results[name]['recall'] * 100, 2),
+            'selection_cv_brier_score': round(selection_results[name]['brier_score'], 4),
+            'selection_cv_roc_auc': round(selection_results[name]['roc_auc'] * 100, 2),
             'confusion_matrix': confusion_matrix(y_test, y_pred).tolist()
         }
 
@@ -184,6 +243,7 @@ def train_and_evaluate_condition(config):
 
         if name == best_model_name:
             best_model_obj = clf
+            best_calibrator = calibrated_model
 
     # 6. Extract normalized global feature weights for the selected model.
     feature_importances = []
@@ -255,14 +315,21 @@ def train_and_evaluate_condition(config):
 
     package = {
         'model': best_model_obj,
+        'calibrator': best_calibrator,
         'scaler': scaler,
         'features': config['features'],
         'condition_id': cond_id,
         'condition_name': cond_name,
         'model_name': best_model_name,
-        'selection_metric': f'{cv_splits}-fold stratified training CV mean F1 (mean recall tie-breaker)',
-        'selection_cv_f1': round(selected_cv['mean_f1'] * 100, 2),
-        'selection_cv_recall': round(selected_cv['mean_recall'] * 100, 2),
+        'selection_metric': f'{cv_splits}-fold stratified out-of-fold training F1 (recall tie-breaker)',
+        'selection_cv_f1': round(selected_cv['f1'] * 100, 2),
+        'selection_cv_recall': round(selected_cv['recall'] * 100, 2),
+        'decision_threshold': selected_cv['decision_threshold'],
+        'probability_calibration': {
+            'method': 'sigmoid',
+            'cv_folds': cv_splits,
+            'fit_scope': 'training partition only'
+        },
         'metrics': results,
         'feature_importances': feature_importances,
         'imputation_values': imputation_values
@@ -278,8 +345,10 @@ def train_and_evaluate_condition(config):
         'metrics': results,
         'champion_model': best_model_name,
         'selection_metric': f'{cv_splits}-fold stratified training CV mean F1 (mean recall tie-breaker)',
-        'selection_cv_f1': round(selected_cv['mean_f1'] * 100, 2),
-        'selection_cv_recall': round(selected_cv['mean_recall'] * 100, 2),
+        'selection_cv_f1': round(selected_cv['f1'] * 100, 2),
+        'selection_cv_recall': round(selected_cv['recall'] * 100, 2),
+        'decision_threshold': selected_cv['decision_threshold'],
+        'probability_calibration': package['probability_calibration'],
         'feature_importances': feature_importances
     }
 

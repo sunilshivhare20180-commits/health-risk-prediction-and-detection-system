@@ -1,24 +1,17 @@
 /**
- * Health Condition Definitions & Clinical Evaluation Catalog
- * Supports independent evaluation for:
- * 1. Heart Disease / Cardiovascular Risk
- * 2. Type-2 Diabetes & Metabolic Risk
- * 3. Hypertension (High Blood Pressure) Risk
- * 4. Stroke Risk
- * 5. Chronic Kidney Disease (CKD) Risk
- * 6. Liver Disease (Hepatic Function) Risk
+ * Health topics and example answers used by the learning demo.
  */
 
 const HealthConditions = {
   heart: {
     id: 'heart',
-    title: 'Heart & Cardiovascular Disease',
-    badge: 'Cardiology',
+    title: 'Heart health',
+    badge: 'Heart and blood vessels',
     icon: '❤️',
     themeColor: '#ef4444',
     bgGradient: 'linear-gradient(135deg, #ef4444, #b91c1c)',
-    summary: 'A learning demo using common cardiovascular readings and health-history inputs.',
-    description: 'Explore how a demonstration model uses blood pressure, cholesterol, symptoms, and other entered values.',
+    summary: 'Learn how the demo uses heart-related answers and readings.',
+    description: 'This learning demo uses some heart-related readings and answers. It cannot tell whether you have heart disease.',
     presets: {
       healthy: {
         age: 28,
@@ -48,54 +41,54 @@ const HealthConditions = {
       }
     },
     fields: [
-      { id: 'age', label: 'Age', type: 'number', min: 18, max: 100, default: 30, unit: 'yrs', hint: 'Adult age in years' },
-      { id: 'gender', label: 'Biological Gender', type: 'select', default: 'male', options: [{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }] },
+      { id: 'age', label: 'Age', type: 'number', min: 18, max: 100, default: 30, unit: 'years', hint: 'Your age in years' },
+      { id: 'gender', label: 'Sex', type: 'select', default: 'male', hint: 'Choose the option shown in your health records, if known.', options: [{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }] },
       { 
         id: 'chestPain', 
-        label: 'Chest Discomfort / Angina Type', 
+        label: 'Chest pain or discomfort',
         type: 'select', 
         default: 'none', 
         options: [
-          { value: 'none', label: 'No chest pain (Asymptomatic)' },
-          { value: 'atypical', label: 'Atypical chest discomfort (sharp / brief)' },
-          { value: 'non_anginal', label: 'Non-cardiac chest ache' },
-          { value: 'typical', label: 'Typical angina (pressure / tightness on exertion)' }
+          { value: 'none', label: 'No chest pain' },
+          { value: 'atypical', label: 'Sharp or brief discomfort' },
+          { value: 'non_anginal', label: 'Aching pain' },
+          { value: 'typical', label: 'Pressure or tightness during activity' }
         ] 
       },
-      { id: 'systolic', label: 'Resting Systolic BP', type: 'number', min: 80, max: 220, default: 130, unit: 'mmHg', hint: 'Normal < 120' },
-      { id: 'diastolic', label: 'Resting Diastolic BP', type: 'number', min: 50, max: 130, default: 84, unit: 'mmHg', hint: 'Normal < 80' },
-      { id: 'cholesterol', label: 'Total Serum Cholesterol', type: 'number', min: 100, max: 400, default: 210, unit: 'mg/dL', hint: 'Desirable < 200' },
-      { id: 'maxHeartRate', label: 'Maximum Heart Rate Achieved', type: 'number', min: 60, max: 220, default: 140, unit: 'bpm', hint: 'During physical exertion' },
+      { id: 'systolic', label: 'Blood pressure — top number (systolic)', type: 'number', min: 80, max: 220, default: 130, unit: 'mmHg', hint: 'For example, the 120 in a reading of 120/80' },
+      { id: 'diastolic', label: 'Blood pressure — bottom number (diastolic)', type: 'number', min: 50, max: 130, default: 84, unit: 'mmHg', hint: 'For example, the 80 in a reading of 120/80' },
+      { id: 'cholesterol', label: 'Total cholesterol', type: 'number', min: 100, max: 400, default: 210, unit: 'mg/dL', hint: 'Use the total cholesterol number from your blood test' },
+      { id: 'maxHeartRate', label: 'Heart rate during an exercise test', type: 'number', min: 60, max: 220, default: 140, unit: 'bpm', hint: 'Only enter this if it is listed on a supervised exercise test report' },
       { 
         id: 'exerciseAngina', 
-        label: 'Exercise-Induced Angina', 
+        label: 'Chest pain or tightness during activity?',
         type: 'select', 
         default: 'no', 
         options: [
-          { value: 'no', label: 'No pain during physical exertion' },
-          { value: 'yes', label: 'Yes, chest tightness/pain during exertion' }
+          { value: 'no', label: 'No pain during activity' },
+          { value: 'yes', label: 'Yes, chest pain or tightness during activity' }
         ] 
       },
-      { id: 'stDepression', label: 'ST Depression (ECG Stress Marker)', type: 'number', step: '0.1', min: 0, max: 6, default: 0.8, unit: 'mm', hint: 'Normal < 1.0 mm' },
+      { id: 'stDepression', label: 'Reading from a heart exercise-test report (ECG)', type: 'number', step: '0.1', min: 0, max: 6, default: 0.8, unit: 'mm', hint: 'Only enter this if it appears on your report; if you are unsure which number to use, leave it blank' },
       { 
         id: 'smoking', 
-        label: 'Tobacco / Smoking Habit', 
+        label: 'Do you smoke or have you smoked in the past?',
         type: 'select', 
         default: 'never', 
         options: [
-          { value: 'never', label: 'Never Smoked' },
-          { value: 'former', label: 'Former Smoker' },
-          { value: 'current', label: 'Current Active Smoker' }
+          { value: 'never', label: 'No, never' },
+          { value: 'former', label: 'I used to, but quit' },
+          { value: 'current', label: 'Yes, currently' }
         ] 
       },
       { 
         id: 'familyHistory', 
-        label: 'Family History of Early Heart Disease', 
+        label: 'Close family member with early heart disease?',
         type: 'select', 
         default: 'no', 
         options: [
-          { value: 'no', label: 'No direct family history' },
-          { value: 'yes', label: 'Yes (Parent or sibling had heart attack/bypass)' }
+          { value: 'no', label: 'No' },
+          { value: 'yes', label: 'Yes (a parent or sibling had a heart attack or bypass)' }
         ] 
       }
     ]
@@ -103,13 +96,13 @@ const HealthConditions = {
 
   diabetes: {
     id: 'diabetes',
-    title: 'Type-2 Diabetes & Metabolic Risk',
-    badge: 'Endocrinology',
+    title: 'Blood sugar (type 2 diabetes)',
+    badge: 'Blood sugar',
     icon: '🩸',
     themeColor: '#f59e0b',
     bgGradient: 'linear-gradient(135deg, #0a1322, #1d4ed8)',
-    summary: 'A learning demo using blood-sugar, body-size, lifestyle, and history inputs.',
-    description: 'Explore how a demonstration model uses glucose, HbA1c, BMI, and other entered values; it does not identify pre-diabetes.',
+    summary: 'Learn how the demo uses blood-sugar readings and other answers.',
+    description: 'This learning demo uses blood-sugar readings and other answers. It cannot diagnose diabetes or pre-diabetes.',
     presets: {
       healthy: {
         age: 26,
@@ -135,43 +128,43 @@ const HealthConditions = {
       }
     },
     fields: [
-      { id: 'age', label: 'Age', type: 'number', min: 18, max: 100, default: 42, unit: 'yrs', hint: 'Age in years' },
-      { id: 'gender', label: 'Gender', type: 'select', default: 'female', options: [{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }] },
-      { id: 'height', label: 'Height', type: 'number', min: 100, max: 230, default: 168, unit: 'cm', hint: 'Required for BMI' },
-      { id: 'weight', label: 'Weight', type: 'number', min: 30, max: 200, default: 74, step: '0.5', unit: 'kg', hint: 'Required for BMI' },
-      { id: 'glucose', label: 'Fasting Blood Glucose', type: 'number', min: 50, max: 350, default: 114, unit: 'mg/dL', hint: 'Normal < 100 mg/dL' },
-      { id: 'hba1c', label: 'HbA1c (Glycated Hemoglobin)', type: 'number', step: '0.1', min: 4, max: 15, default: 5.8, unit: '%', hint: 'Normal < 5.7%' },
+      { id: 'age', label: 'Age', type: 'number', min: 18, max: 100, default: 42, unit: 'years', hint: 'Your age in years' },
+      { id: 'gender', label: 'Sex', type: 'select', default: 'female', hint: 'Choose the option shown in your health records, if known.', options: [{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }] },
+      { id: 'height', label: 'Height', type: 'number', min: 100, max: 230, default: 168, unit: 'cm', hint: 'Used with your weight to work out body mass index (BMI)' },
+      { id: 'weight', label: 'Weight', type: 'number', min: 30, max: 200, default: 74, step: '0.5', unit: 'kg', hint: 'Used with your height to work out body mass index (BMI)' },
+      { id: 'glucose', label: 'Fasting blood sugar', type: 'number', min: 50, max: 350, default: 114, unit: 'mg/dL', hint: 'Use the result marked fasting on your blood test' },
+      { id: 'hba1c', label: 'HbA1c (average blood sugar test)', type: 'number', step: '0.1', min: 4, max: 15, default: 5.8, unit: '%', hint: 'This test shows your average blood sugar over about 2–3 months' },
       {
 
         id: 'activity', 
-        label: 'Weekly Physical Activity', 
+        label: 'How often are you physically active?',
         type: 'select', 
         default: 'moderate', 
         options: [
-          { value: 'sedentary', label: 'Sedentary (Desk work, no exercise)' },
-          { value: 'moderate', label: 'Moderate (1-3 days exercise/week)' },
-          { value: 'active', label: 'Active (4+ days regular exercise)' }
+          { value: 'sedentary', label: 'Rarely or never' },
+          { value: 'moderate', label: 'About 1–3 days a week' },
+          { value: 'active', label: '4 or more days a week' }
         ] 
       },
       { 
         id: 'symptoms', 
-        label: 'Frequent Thirst or Excessive Urination', 
+        label: 'Have you been unusually thirsty or urinating more often?',
         type: 'select', 
         default: 'none', 
         options: [
           { value: 'none', label: 'None' },
-          { value: 'mild', label: 'Occasional dry mouth / mild thirst' },
-          { value: 'frequent', label: 'Frequent thirst, dry mouth & nighttime urination' }
+          { value: 'mild', label: 'Sometimes thirsty or have a dry mouth' },
+          { value: 'frequent', label: 'Often thirsty or urinating more, including at night' }
         ] 
       },
       { 
         id: 'familyHistory', 
-        label: 'Family History of Diabetes', 
+        label: 'Close family member with diabetes?',
         type: 'select', 
         default: 'yes', 
         options: [
-          { value: 'no', label: 'No direct relatives' },
-          { value: 'yes', label: 'Yes (Mother, father, or sibling)' }
+          { value: 'no', label: 'No' },
+          { value: 'yes', label: 'Yes (parent, brother, or sister)' }
         ] 
       }
     ]
@@ -179,13 +172,13 @@ const HealthConditions = {
 
   hypertension: {
     id: 'hypertension',
-    title: 'Hypertension (High Blood Pressure)',
-    badge: 'Vascular Health',
+    title: 'High blood pressure',
+    badge: 'Blood pressure',
     icon: '⚡',
     themeColor: '#8b5cf6',
     bgGradient: 'linear-gradient(135deg, #8b5cf6, #6d28d9)',
-    summary: 'A learning demo using blood-pressure readings and related history inputs.',
-    description: 'Explore how a demonstration model uses blood pressure, pulse, and selected lifestyle inputs; it does not diagnose hypertension.',
+    summary: 'Learn how the demo uses blood-pressure readings and other answers.',
+    description: 'This learning demo uses blood-pressure readings and other answers. It cannot diagnose high blood pressure.',
     presets: {
       healthy: {
         age: 29,
@@ -209,36 +202,36 @@ const HealthConditions = {
       }
     },
     fields: [
-      { id: 'age', label: 'Age', type: 'number', min: 18, max: 100, default: 46, unit: 'yrs', hint: 'Age in years' },
-      { id: 'systolic', label: 'Systolic Blood Pressure', type: 'number', min: 80, max: 230, default: 136, unit: 'mmHg', hint: 'Upper reading (AHA Stage 1 > 130)' },
-      { id: 'diastolic', label: 'Diastolic Blood Pressure', type: 'number', min: 50, max: 140, default: 88, unit: 'mmHg', hint: 'Lower reading (AHA Stage 1 > 80)' },
-      { id: 'heartRate', label: 'Resting Pulse Rate', type: 'number', min: 45, max: 160, default: 78, unit: 'bpm', hint: 'Resting heart rate' },
+      { id: 'age', label: 'Age', type: 'number', min: 18, max: 100, default: 46, unit: 'years', hint: 'Your age in years' },
+      { id: 'systolic', label: 'Blood pressure — top number (systolic)', type: 'number', min: 80, max: 230, default: 136, unit: 'mmHg', hint: 'For example, the 120 in a reading of 120/80' },
+      { id: 'diastolic', label: 'Blood pressure — bottom number (diastolic)', type: 'number', min: 50, max: 140, default: 88, unit: 'mmHg', hint: 'For example, the 80 in a reading of 120/80' },
+      { id: 'heartRate', label: 'Resting pulse', type: 'number', min: 45, max: 160, default: 78, unit: 'bpm', hint: 'Your pulse while resting' },
       { 
         id: 'saltIntake', 
-        label: 'Dietary Salt / Sodium Preference', 
+        label: 'How much salty or packaged food do you usually eat?',
         type: 'select', 
         default: 'moderate', 
         options: [
-          { value: 'low', label: 'Low salt (rare processed food, no extra salt)' },
-          { value: 'moderate', label: 'Average standard diet' },
-          { value: 'high', label: 'High salt (frequent pickles, snacks, salted meals)' }
+          { value: 'low', label: 'Little or no added salt; rarely eat packaged foods' },
+          { value: 'moderate', label: 'Some salty or packaged foods' },
+          { value: 'high', label: 'Often eat salty or packaged foods' }
         ] 
       },
       { 
         id: 'stress', 
-        label: 'Daily Psychological Stress Level', 
+        label: 'How stressed do you usually feel?',
         type: 'select', 
         default: 'moderate', 
         options: [
-          { value: 'low', label: 'Low / Manageable stress' },
-          { value: 'moderate', label: 'Moderate workload pressure' },
-          { value: 'high', label: 'Chronic high stress / anxiety' }
+          { value: 'low', label: 'A little or manageable stress' },
+          { value: 'moderate', label: 'Some stress on many days' },
+          { value: 'high', label: 'A lot of stress most days' }
         ] 
       },
-      { id: 'sleepHours', label: 'Average Nightly Sleep', type: 'number', min: 3, max: 12, default: 6.5, step: '0.5', unit: 'hrs', hint: 'Recommended: 7-9 hours' },
+      { id: 'sleepHours', label: 'Hours of sleep on a usual night', type: 'number', min: 3, max: 12, default: 6.5, step: '0.5', unit: 'hours', hint: 'Enter the number of hours you usually sleep' },
       { 
         id: 'familyHistory', 
-        label: 'Family History of High Blood Pressure', 
+        label: 'Close family member with high blood pressure?',
         type: 'select', 
         default: 'yes', 
         options: [
@@ -251,13 +244,13 @@ const HealthConditions = {
 
   stroke: {
     id: 'stroke',
-    title: 'Stroke & Cerebrovascular Risk',
-    badge: 'Neurology',
+    title: 'Stroke-related health factors',
+    badge: 'Stroke',
     icon: '🧠',
     themeColor: '#ec4899',
     bgGradient: 'linear-gradient(135deg, #ec4899, #be185d)',
-    summary: 'A learning demo exploring selected inputs associated with stroke prevention.',
-    description: 'Explore how a demonstration model uses age, blood pressure, glucose, smoking, and other inputs; it is not a 10-year forecast.',
+    summary: 'Learn about some health factors linked with stroke.',
+    description: 'This learning demo uses a few health details. It is not a forecast and cannot tell whether you will have a stroke.',
     presets: {
       healthy: {
         age: 32,
@@ -281,50 +274,50 @@ const HealthConditions = {
       }
     },
     fields: [
-      { id: 'age', label: 'Age', type: 'number', min: 18, max: 100, default: 56, unit: 'yrs', hint: 'Stroke risk increases notably after 55' },
-      { id: 'gender', label: 'Biological Gender', type: 'select', default: 'male', options: [{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }] },
+      { id: 'age', label: 'Age', type: 'number', min: 18, max: 100, default: 56, unit: 'years', hint: 'Your age in years' },
+      { id: 'gender', label: 'Sex', type: 'select', default: 'male', hint: 'Choose the option shown in your health records, if known.', options: [{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }] },
       { 
         id: 'hypertension', 
-        label: 'Diagnosed with Hypertension?', 
+        label: 'Have you been told by a healthcare professional that you have high blood pressure?',
         type: 'select', 
         default: 'yes', 
         options: [
-          {  value: 'no', label: 'No / Normal BP' },
-          {  value: 'yes', label: 'Yes, diagnosed high blood pressure' }
+          {  value: 'no', label: 'No' },
+          {  value: 'yes', label: 'Yes' }
         ] 
       },
       { 
         id: 'heartDisease', 
-        label: 'Pre-existing Heart Disease or Atrial Fibrillation', 
+        label: 'Have you been told you have heart disease or an irregular heartbeat?',
         type: 'select', 
         default: 'no', 
         options: [
-          { value: 'no', label: 'No cardiac history' },
-          { value: 'yes', label: 'Yes (Arrhythmia, coronary disease, or valve issue)' }
+          { value: 'no', label: 'No' },
+          { value: 'yes', label: 'Yes (heart disease, irregular heartbeat, or a heart valve problem)' }
         ] 
       },
-      { id: 'avgGlucose', label: 'Average Serum Glucose', type: 'number', min: 60, max: 320, default: 118, unit: 'mg/dL', hint: 'Normal < 100 mg/dL' },
-      { id: 'bmi', label: 'Body Mass Index (BMI)', type: 'number', min: 15, max: 55, default: 27.5, step: '0.1', unit: 'kg/m²', hint: 'Normal: 18.5 - 24.9' },
+      { id: 'avgGlucose', label: 'Blood sugar', type: 'number', min: 60, max: 320, default: 118, unit: 'mg/dL', hint: 'Use the blood sugar result from your report, if available' },
+      { id: 'bmi', label: 'Body mass index (BMI)', type: 'number', min: 15, max: 55, default: 27.5, step: '0.1', unit: 'kg/m²', hint: 'This number may be listed on a health record; otherwise leave blank' },
       { 
         id: 'smoking', 
-        label: 'Smoking Status', 
+        label: 'Do you smoke or have you smoked in the past?',
         type: 'select', 
         default: 'former', 
         options: [
-          { value: 'never', label: 'Never Smoked' },
-          { value: 'former', label: 'Former Smoker' },
-          { value: 'current', label: 'Current Smoker' }
+          { value: 'never', label: 'No, never' },
+          { value: 'former', label: 'I used to, but quit' },
+          { value: 'current', label: 'Yes, currently' }
         ] 
       },
       { 
         id: 'numbness', 
-        label: 'Sudden Numbness, Weakness, or Vision Blur (TIA Signs)', 
+        label: 'Have you had sudden numbness, weakness, or trouble speaking or seeing?',
         type: 'select', 
         default: 'no', 
         options: [
           { value: 'no', label: 'No episodes' },
-          { value: 'occasional', label: 'Rare tingling in fingers/face' },
-          { value: 'yes', label: 'Yes, transient arm/leg weakness or slurred speech' }
+          { value: 'occasional', label: 'Occasional tingling in the face or fingers' },
+          { value: 'yes', label: 'Sudden weakness, trouble speaking, or trouble seeing' }
         ] 
       }
     ]
@@ -332,13 +325,13 @@ const HealthConditions = {
 
   kidney: {
     id: 'kidney',
-    title: 'Chronic Kidney Disease (CKD)',
-    badge: 'Nephrology',
+    title: 'Kidney health',
+    badge: 'Kidneys',
     icon: '🫘',
     themeColor: '#06b6d4',
     bgGradient: 'linear-gradient(135deg, #06b6d4, #0e7490)',
-    summary: 'A learning demo using selected kidney-related laboratory and history inputs.',
-    description: 'Explore how a demonstration model uses creatinine, BUN, urine albumin, and other entered values; it does not measure kidney function.',
+    summary: 'Learn how the demo uses a few kidney-test results and answers.',
+    description: 'This learning demo uses a few kidney-test results and answers. It does not measure how well your kidneys work.',
     presets: {
       healthy: {
         age: 30,
@@ -360,41 +353,41 @@ const HealthConditions = {
       }
     },
     fields: [
-      { id: 'age', label: 'Age', type: 'number', min: 18, max: 100, default: 50, unit: 'yrs', hint: 'Age in years' },
-      { id: 'systolic', label: 'Systolic Blood Pressure', type: 'number', min: 80, max: 220, default: 138, unit: 'mmHg', hint: 'Kidney glomeruli sensitive to high BP' },
-      { id: 'creatinine', label: 'Serum Creatinine', type: 'number', step: '0.1', min: 0.3, max: 10, default: 1.3, unit: 'mg/dL', hint: 'Normal: 0.6 - 1.2 mg/dL' },
-      { id: 'bun', label: 'Blood Urea Nitrogen (BUN)', type: 'number', min: 4, max: 90, default: 22, unit: 'mg/dL', hint: 'Normal: 7 - 20 mg/dL' },
+      { id: 'age', label: 'Age', type: 'number', min: 18, max: 100, default: 50, unit: 'years', hint: 'Your age in years' },
+      { id: 'systolic', label: 'Blood pressure — top number (systolic)', type: 'number', min: 80, max: 220, default: 138, unit: 'mmHg', hint: 'For example, the 120 in a reading of 120/80' },
+      { id: 'creatinine', label: 'Creatinine (blood test)', type: 'number', step: '0.1', min: 0.3, max: 10, default: 1.3, unit: 'mg/dL', hint: 'Look for “creatinine” on your kidney blood test' },
+      { id: 'bun', label: 'Blood urea nitrogen (BUN)', type: 'number', min: 4, max: 90, default: 22, unit: 'mg/dL', hint: 'Look for “BUN” or “blood urea nitrogen” on your report' },
       { 
         id: 'albumin', 
-        label: 'Urine Albumin / Protein Level', 
+        label: 'Protein in urine (if listed on your report)',
         type: 'select', 
         default: 'trace', 
         options: [
-          { value: 'negative', label: 'Negative (Normal, no protein in urine)' },
-          { value: 'trace', label: 'Trace / Microalbuminuria' },
-          { value: 'positive_moderate', label: 'Moderate (+1 / +2)' },
-          { value: 'positive_high', label: 'High Proteinuria (+3 or more)' }
+          { value: 'negative', label: 'None found' },
+          { value: 'trace', label: 'A small amount (trace)' },
+          { value: 'positive_moderate', label: 'Moderate amount (+1 / +2)' },
+          { value: 'positive_high', label: 'Large amount (+3 or more)' }
         ] 
       },
       { 
         id: 'edema', 
-        label: 'Swelling in Feet, Ankles, or Puffy Eyes (Edema)', 
+        label: 'Have you noticed swelling in your feet, ankles, or around your eyes?',
         type: 'select', 
         default: 'mild', 
         options: [
           { value: 'no', label: 'No noticeable swelling' },
-          { value: 'mild', label: 'Mild ankle puffiness by evening' },
-          { value: 'yes_severe', label: 'Significant swelling in legs / morning facial puffiness' }
+          { value: 'mild', label: 'A little ankle swelling, especially by evening' },
+          { value: 'yes_severe', label: 'A lot of swelling in the legs or around the eyes' }
         ] 
       },
       { 
         id: 'hasDiabetes', 
-        label: 'Diagnosed with Type 1 or Type 2 Diabetes', 
+        label: 'Have you been told by a healthcare professional that you have diabetes?',
         type: 'select', 
         default: 'yes', 
         options: [
           { value: 'no', label: 'No' },
-          { value: 'yes', label: 'Yes (Diabetic nephropathy risk)' }
+          { value: 'yes', label: 'Yes' }
         ] 
       }
     ]
@@ -402,13 +395,13 @@ const HealthConditions = {
 
   liver: {
     id: 'liver',
-    title: 'Liver Health & Hepatic Function',
-    badge: 'Hepatology',
+    title: 'Liver health',
+    badge: 'Liver',
     icon: '🧪',
     themeColor: '#f59e0b',
     bgGradient: 'linear-gradient(135deg, #f59e0b, #b45309)',
-    summary: 'A learning demo using selected liver-related laboratory and history inputs.',
-    description: 'Explore how a demonstration model uses bilirubin, ALT, AST, and other entered values; it does not diagnose liver disease.',
+    summary: 'Learn how the demo uses a few liver-test results and answers.',
+    description: 'This learning demo uses a few liver-test results and answers. It cannot diagnose liver disease.',
     presets: {
       healthy: {
         age: 28,
@@ -432,33 +425,33 @@ const HealthConditions = {
       }
     },
     fields: [
-      { id: 'age', label: 'Age', type: 'number', min: 18, max: 100, default: 44, unit: 'yrs', hint: 'Age in years' },
-      { id: 'gender', label: 'Biological Gender', type: 'select', default: 'male', options: [{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }] },
-      { id: 'totalBilirubin', label: 'Total Bilirubin', type: 'number', step: '0.1', min: 0.1, max: 20, default: 1.3, unit: 'mg/dL', hint: 'Normal: 0.2 - 1.2 mg/dL' },
-      { id: 'directBilirubin', label: 'Direct (Conjugated) Bilirubin', type: 'number', step: '0.1', min: 0.0, max: 10, default: 0.4, unit: 'mg/dL', hint: 'Normal: 0.0 - 0.3 mg/dL' },
-      { id: 'alt', label: 'ALT / SGPT Liver Enzyme', type: 'number', min: 5, max: 350, default: 48, unit: 'U/L', hint: 'Normal: 7 - 56 U/L' },
-      { id: 'ast', label: 'AST / SGOT Liver Enzyme', type: 'number', min: 5, max: 350, default: 42, unit: 'U/L', hint: 'Normal: 10 - 40 U/L' },
+      { id: 'age', label: 'Age', type: 'number', min: 18, max: 100, default: 44, unit: 'years', hint: 'Your age in years' },
+      { id: 'gender', label: 'Sex', type: 'select', default: 'male', hint: 'Choose the option shown in your health records, if known.', options: [{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }] },
+      { id: 'totalBilirubin', label: 'Total bilirubin (blood test)', type: 'number', step: '0.1', min: 0.1, max: 20, default: 1.3, unit: 'mg/dL', hint: 'Look for “total bilirubin” on your liver blood test' },
+      { id: 'directBilirubin', label: 'Direct bilirubin (blood test)', type: 'number', step: '0.1', min: 0.0, max: 10, default: 0.4, unit: 'mg/dL', hint: 'Look for “direct bilirubin” on your liver blood test' },
+      { id: 'alt', label: 'ALT (liver enzyme blood test)', type: 'number', min: 5, max: 350, default: 48, unit: 'U/L', hint: 'Look for “ALT” on your liver blood test' },
+      { id: 'ast', label: 'AST (liver enzyme blood test)', type: 'number', min: 5, max: 350, default: 42, unit: 'U/L', hint: 'Look for “AST” on your liver blood test' },
       { 
         id: 'alcohol', 
-        label: 'Alcohol Consumption Habits', 
+        label: 'How often do you drink alcohol?',
         type: 'select', 
         default: 'occasional', 
         options: [
-          { value: 'none', label: 'None / Non-drinker' },
-          { value: 'occasional', label: 'Occasional / Social (1-2 drinks/week)' },
-          { value: 'regular', label: 'Regular (3-7 drinks/week)' },
-          { value: 'heavy', label: 'Heavy / Daily drinker' }
+          { value: 'none', label: 'Never' },
+          { value: 'occasional', label: 'Sometimes (about 1–2 drinks a week)' },
+          { value: 'regular', label: 'Often (about 3–7 drinks a week)' },
+          { value: 'heavy', label: 'Daily or heavy drinking' }
         ] 
       },
       { 
         id: 'jaundice', 
-        label: 'Yellowing of Eyes/Skin, Dark Urine, or Persistent Fatigue', 
+        label: 'Have you noticed yellow skin or eyes, dark urine, or ongoing tiredness?',
         type: 'select', 
         default: 'no', 
         options: [
           { value: 'no', label: 'No symptoms' },
-          { value: 'mild_fatigue', label: 'Unexplained sluggishness / upper right belly ache' },
-          { value: 'yes', label: 'Yes, visible yellow tint in sclera/eyes or very dark tea urine' }
+          { value: 'mild_fatigue', label: 'Unusual tiredness or pain in the upper-right belly' },
+          { value: 'yes', label: 'Yellow skin or eyes, or very dark urine' }
         ] 
       }
     ]

@@ -74,7 +74,7 @@ const HealthAPI = {
         throw new Error('Report scanning timed out. Try a smaller or clearer file.');
       }
       if (cause instanceof TypeError) {
-        const error = new Error('Cannot reach the Flask report service. Start the Flask backend and open the app at http://127.0.0.1:5000/; opening index.html directly will not start the scanner.');
+        const error = new Error('The file reader is not connected. If you are running the app on your computer, start it and open http://127.0.0.1:5000/; opening the HTML file directly cannot scan files.');
         error.code = 'BACKEND_UNAVAILABLE';
         throw error;
       }
@@ -124,13 +124,13 @@ const HealthAPI = {
     if (hasMissingInputs) {
       const backendIsOutdated = /missing required value for/i.test(this.config.lastBackendIssue);
       const backendMessage = backendIsOutdated
-        ? 'The connected Flask server appears to be out of date and cannot estimate missing inputs. Restart Flask with the current project files, or provide every model input.'
+        ? 'The website service needs an update before it can fill in missing details. Please enter the remaining answers you know, or contact the website owner.'
         : this.config.lastBackendIssue
-          ? `Flask could not estimate the missing values (${this.config.lastBackendIssue}).`
-          : 'The Flask model is required to estimate missing values.';
+          ? 'The website could not fill in the answers you left blank. Please enter the remaining details you know, or try again later.'
+          : 'The example system is needed to fill in missing answers.';
       const nextStep = backendIsOutdated
         ? ''
-        : ' Start Flask or reconnect it, or provide all fields to use the local demonstration rules.';
+        : ' Enter all the requested details to continue with the simple demo score.';
       throw new Error(`${backendMessage}${nextStep}`);
     }
 
@@ -163,40 +163,33 @@ const HealthAPI = {
   },
 
   _generateLocalExplanation(conditionId, input, pred) {
-    const conditionName = HealthConditions[conditionId]?.title || 'Health';
     const scoreBand = pred.riskScore >= 65 ? 'higher' : pred.riskScore >= 30 ? 'middle' : 'lower';
-    const topFactor = pred.factors[0]?.name || 'the entered readings';
-    const outputSource = pred.primaryModel ? `${conditionName} demo model` : 'Local demonstration rules';
-    const factorTitle = pred.primaryModel ? 'Model’s highest-ranked input' : 'Most points from demo rules';
-    const factorExplanation = pred.primaryModel
-      ? `The model ranked **${topFactor}** as more important overall. This ranking comes from training examples; it does not explain this individual result or prove a cause.`
-      : `**${topFactor}** received the most points under the app’s hand-written demo rules. These points are not medical measurements or proof of a cause.`;
-    const narrative = `The ${outputSource} returned a **${scoreBand} score band (${pred.riskScore} out of 100)**. These bands are internal to this educational app; the score is not a validated estimate of your personal chance of disease. ${factorExplanation}`;
-    const nextStep = 'Use the result as a learning aid. If you have concerns about your health or readings, discuss the actual measurements with a qualified clinician.';
+    const factorTitle = 'What the demo gave the most points to';
+    const factorExplanation = 'The demo assigns points to some answers. These points do not explain your health or prove a cause.';
+    const narrative = `Your demo score is in the **${scoreBand} range (${pred.riskScore} out of 100)**. It shows only how this website's example system scored made-up data; it is not your chance of having an illness. ${factorExplanation}`;
+    const nextStep = 'Use this page to learn how the demo works. If you have health concerns or questions about your actual readings, talk with a healthcare professional.';
 
     const keyTakeaways = [
       {
         title: factorTitle,
-        text: pred.primaryModel
-          ? `The model ranked ${topFactor} as more important overall, based on training examples. This does not explain the individual result or prove a cause.`
-          : `${topFactor} received the most points under the app’s hand-written demo rules. These points are not medical measurements or proof of a cause.`
+        text: factorExplanation
       },
       {
         title: 'Suggested next step',
         text: nextStep
       },
       {
-        title: 'Top class probability',
+        title: 'About the percentage',
         text: pred.primaryModel
-          ? `The displayed ${pred.confidence}% is uncalibrated and does not measure diagnostic certainty.`
-          : 'Local demonstration rules do not calculate a model class probability.'
+          ? `The ${pred.confidence}% shown is an output from the example system. It is not medical certainty or your chance of having an illness.`
+          : 'The simple demo scoring does not calculate a percentage chance of illness.'
       }
     ];
 
     return {
       narrative,
       keyTakeaways: keyTakeaways,
-      disclaimer: 'This educational project uses synthetic demonstration data and is not a validated screening tool or medical diagnosis.'
+      disclaimer: 'This learning demo uses made-up example data. It cannot diagnose an illness or replace professional medical advice.'
     };
   },
 
