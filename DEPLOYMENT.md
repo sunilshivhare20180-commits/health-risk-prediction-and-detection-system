@@ -66,3 +66,51 @@ Health check endpoint: `GET /api/health`
 * Voice input/output relies on browser Web Speech APIs (`SpeechRecognition` / `speechSynthesis`), best supported in Chrome and Edge.
 * Image report uploads do not run local OCR when `AI_API_KEY` is unset; PDF text extraction uses `pypdf`.
 * All ML risk scores come from synthetic educational datasets and are **not** clinically validated medical diagnoses.
+
+## 7. Vercel Deployment & Reliable Login (important)
+
+Vercel serverless functions have an **ephemeral filesystem** (`/tmp` is reset per
+instance/cold start), so a local SQLite file cannot reliably persist user accounts.
+If you deploy to Vercel, login can fail with "invalid email or password" even when
+registration "worked" because the user row lives on a different/reset instance.
+
+### Fix A (recommended): Redis persistence via Upstash
+Upstash Redis is HTTP-based and stateless, so it works on Vercel without a
+persistent filesystem. It also solves the session-store problem if you later move
+sessions to Redis.
+
+1. Create a free Upstash Redis database and copy its **REST URL** and **REST token**.
+2. In Vercel → Settings → Environment Variables, set (for Production/Preview):
+   - `SECRET_KEY` = a long random value (generate with `python -c "import secrets; print(secrets.token_hex(32))"`). **Required** — otherwise session cookies invalidate on every cold start and login appears broken.
+   - `HEALTHPULSE_DB_BACKEND` = `redis`
+   - `UPSTASH_REDIS_REST_URL` = your Upstash REST URL
+   - `UPSTASH_REDIS_REST_TOKEN` = your Upstash REST token
+   - `HEALTHPULSE_ENV` = `production`
+   - `HEALTHPULSE_SECURE_COOKIES` = `1` (cookies are Secure on HTTPS)
+3. Redeploy. The app auto-selects the Redis backend when
+   `HEALTHPULSE_DB_BACKEND=redis` (or when Upstash URL+token are present).
+
+With Redis persistence, accounts, login lockouts, password-reset tokens, profiles,
+predictions, conversations, and report metadata survive cold starts and are shared
+across instances.
+
+### Fix B: persistent-volume host
+If you prefer SQLite, deploy to a host with a persistent disk/volume
+(Render/Railway/Fly) and set `HEALTHPULSE_DB_PATH` and
+`HEALTHPULSE_UPLOAD_DIR` to paths on that volume. Do **not** rely on Vercel's
+ephemeral `/tmp` for accounts.
+
+### Common Vercel login issues and causes
+- "Invalid email or password" after registering → accounts in ephemeral `/tmp`
+  SQLite lost/separated across instances. Use Fix A or B.
+- Login succeeds then immediately logged out → `SECRET_KEY` missing/random per
+  cold start. Set a stable `SECRET_KEY`.
+- Cookies not set → ensure `HEALTHPULSE_SECURE_COOKIES=1` and the site is served
+  over HTTPS (Vercel is).
+- Report uploads disappearing on Vercel → `/tmp` is ephemeral; set
+  `HEALTHPULSE_UPLOAD_DIR` to persistent/object storage if files must persist.
+
+### Local development
+Locally, SQLite remains the default (`predictions.db`) and requires no Redis. The
+Redis backend is selected only when configured, so existing local behavior/tests
+are unchanged.

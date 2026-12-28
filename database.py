@@ -1177,8 +1177,22 @@ class SQLiteDatabase(HealthDatabase):
         return max(0, remaining)
 
 
+def _build_default_backend():
+    """Select the storage backend: Redis (serverless/persistent) when configured, else SQLite."""
+    backend = os.environ.get('HEALTHPULSE_DB_BACKEND', '').strip().lower()
+    upstash_url = os.environ.get('UPSTASH_REDIS_REST_URL', '').strip()
+    upstash_token = os.environ.get('UPSTASH_REDIS_REST_TOKEN', '').strip()
+    if backend == 'redis' or (backend == '' and upstash_url and upstash_token):
+        try:
+            from redis_store import RedisHealthDatabase
+            return RedisHealthDatabase()
+        except Exception as exc:  # noqa: BLE001 - fall back to SQLite on misconfig
+            print(f'[!] Redis backend unavailable ({exc}); falling back to SQLite.')
+    return SQLiteDatabase()
+
+
 # Default backend instance used by module-level wrapper functions.
-db = SQLiteDatabase()
+db = _build_default_backend()
 
 
 def init_db():

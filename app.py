@@ -109,6 +109,23 @@ app.config['SESSION_COOKIE_SECURE'] = (
 if not (os.environ.get('SECRET_KEY', '').strip() or os.environ.get('FLASK_SECRET_KEY', '').strip()):
     if os.environ.get('HEALTHPULSE_ENV', '').strip().lower() == 'production' or os.environ.get('PORT'):
         print('[!] Warning: SECRET_KEY is not set in environment. Set a strong SECRET_KEY for multi-worker public deployments.')
+if os.environ.get('VERCEL') and not (os.environ.get('SECRET_KEY', '').strip() or os.environ.get('FLASK_SECRET_KEY', '').strip()):
+    print('[!] WARNING: Running on Vercel without SECRET_KEY. Each cold start generates a new signing key, '
+          'so login sessions will be invalidated and appear "not working". Set SECRET_KEY in the Vercel '
+          'environment variables to a stable random value.')
+if os.environ.get('VERCEL') and os.environ.get('HEALTHPULSE_DB_BACKEND', '').lower() == 'redis':
+    print('[i] Vercel: using the Redis (Upstash) persistence backend for accounts/data.')
+elif os.environ.get('VERCEL') and os.environ.get('UPSTASH_REDIS_REST_URL') and os.environ.get('UPSTASH_REDIS_REST_TOKEN'):
+    print('[i] Vercel: Upstash credentials detected; Redis persistence backend will be used.')
+if os.environ.get('VERCEL') and os.environ.get('HEALTHPULSE_DB_PATH', '').strip() == '':
+    print('[!] WARNING: On Vercel the SQLite database is written to the ephemeral /tmp filesystem. '
+          'Accounts and history will not persist reliably across cold starts/instances and login may fail '
+          'with "user not found". Set HEALTHPULSE_DB_BACKEND=redis with Upstash credentials (recommended), '
+          'or set HEALTHPULSE_DB_PATH to a persistent volume, or deploy to a persistent host.')
+if os.environ.get('VERCEL') and os.environ.get('HEALTHPULSE_UPLOAD_DIR', '').strip() == '':
+    print('[!] WARNING: On Vercel uploaded report files are stored in the ephemeral /tmp filesystem '
+          'and may not persist across invocations. Set HEALTHPULSE_UPLOAD_DIR to persistent storage '
+          '(or object storage) if report files must survive.')
 app.config['SESSION_COOKIE_NAME'] = 'healthpulse_session'
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
 app.register_blueprint(auth.auth_bp)

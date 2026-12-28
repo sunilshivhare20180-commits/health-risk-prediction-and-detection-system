@@ -9,3 +9,5 @@ visualizations/
 venv/
 .flask_secret
 private_uploads/
+audit.log
+eval_report.json

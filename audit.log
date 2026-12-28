@@ -42,3 +42,55 @@
 {"ts": "2026-12-27T22:17:49.780659+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
 {"ts": "2026-12-27T22:17:50.089189+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
 {"ts": "2026-12-27T22:17:50.439020+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T11:48:46.181939+00:00", "event": "login_success", "level": "info", "actor_hash": "a0b3d0ff6f8b5b4b", "ip": "127.0.0.1", "detail": "email_login"}
+{"ts": "2026-12-28T16:01:32.364571+00:00", "event": "verify_response", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": null, "detail": "assistant=unknown claims=1"}
+{"ts": "2026-12-28T16:01:32.367338+00:00", "event": "verify_response", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": null, "detail": "assistant=unknown claims=1"}
+{"ts": "2026-12-28T16:02:53.740914+00:00", "event": "login_success", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": "127.0.0.1", "detail": "email_login"}
+{"ts": "2026-12-28T16:06:53.987285+00:00", "event": "login_success", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": "127.0.0.1", "detail": "email_login"}
+{"ts": "2026-12-28T16:06:54.620568+00:00", "event": "registration_success", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": "127.0.0.1", "detail": "email_register"}
+{"ts": "2026-12-28T16:06:54.812816+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:06:54.971491+00:00", "event": "login_success", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": "127.0.0.1", "detail": "email_login"}
+{"ts": "2026-12-28T16:06:55.466344+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:06:55.633248+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:06:55.803599+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:06:56.028615+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:06:56.217194+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:07:02.881108+00:00", "event": "verify_response", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": null, "detail": "assistant=unknown claims=1"}
+{"ts": "2026-12-28T16:07:02.885192+00:00", "event": "verify_response", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": null, "detail": "assistant=unknown claims=1"}
+{"ts": "2026-12-28T16:08:06.757469+00:00", "event": "verify_response", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": null, "detail": "assistant=ai_doctor claims=1"}
+{"ts": "2026-12-28T16:11:25.548918+00:00", "event": "verify_response", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": null, "detail": "assistant=unknown claims=1"}
+{"ts": "2026-12-28T16:11:25.557121+00:00", "event": "verify_response", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": null, "detail": "assistant=unknown claims=1"}
+{"ts": "2026-12-28T16:27:22.509784+00:00", "event": "verify_response", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": null, "detail": "assistant=ai_doctor claims=1"}
+{"ts": "2026-12-28T16:27:32.295277+00:00", "event": "login_success", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": "127.0.0.1", "detail": "email_login"}
+{"ts": "2026-12-28T16:27:33.270256+00:00", "event": "registration_success", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": "127.0.0.1", "detail": "email_register"}
+{"ts": "2026-12-28T16:27:33.853490+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:27:34.117934+00:00", "event": "login_success", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": "127.0.0.1", "detail": "email_login"}
+{"ts": "2026-12-28T16:27:34.763000+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:27:34.980816+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:27:35.176248+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:27:35.377666+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:27:35.568770+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:32:37.333055+00:00", "event": "verify_response", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": null, "detail": "assistant=ai_doctor claims=1"}
+{"ts": "2026-12-28T16:32:46.596376+00:00", "event": "verify_response", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": null, "detail": "assistant=unknown claims=1"}
+{"ts": "2026-12-28T16:32:46.600673+00:00", "event": "verify_response", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": null, "detail": "assistant=unknown claims=1"}
+{"ts": "2026-12-28T16:33:18.563615+00:00", "event": "login_success", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": "127.0.0.1", "detail": "email_login"}
+{"ts": "2026-12-28T16:33:19.700983+00:00", "event": "registration_success", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": "127.0.0.1", "detail": "email_register"}
+{"ts": "2026-12-28T16:33:19.994711+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:33:20.217696+00:00", "event": "login_success", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": "127.0.0.1", "detail": "email_login"}
+{"ts": "2026-12-28T16:33:20.751717+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:33:20.940809+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:33:21.126319+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:33:21.324607+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:33:21.643290+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:46:53.018934+00:00", "event": "verify_response", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": null, "detail": "assistant=ai_doctor claims=1"}
+{"ts": "2026-12-28T16:47:02.953840+00:00", "event": "verify_response", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": null, "detail": "assistant=unknown claims=1"}
+{"ts": "2026-12-28T16:47:02.958392+00:00", "event": "verify_response", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": null, "detail": "assistant=unknown claims=1"}
+{"ts": "2026-12-28T16:47:31.908256+00:00", "event": "login_success", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": "127.0.0.1", "detail": "email_login"}
+{"ts": "2026-12-28T16:47:32.742859+00:00", "event": "registration_success", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": "127.0.0.1", "detail": "email_register"}
+{"ts": "2026-12-28T16:47:33.006374+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:47:33.230388+00:00", "event": "login_success", "level": "info", "actor_hash": "44db2fc97986ad8e", "ip": "127.0.0.1", "detail": "email_login"}
+{"ts": "2026-12-28T16:47:33.939240+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:47:34.129890+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:47:34.319300+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:47:34.521868+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}
+{"ts": "2026-12-28T16:47:34.743865+00:00", "event": "login_failure", "level": "info", "actor_hash": null, "ip": "127.0.0.1", "detail": "bad_credentials"}

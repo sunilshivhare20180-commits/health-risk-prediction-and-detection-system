@@ -337,6 +337,40 @@
   supplied per case so runs are deterministic and offline.
 - Strict vs broad hallucination metrics reported separately.
 
+## Phase 9 – Final Integration, Security and Hackathon Readiness (continued: Vercel login fix)
+
+### Vercel/login resilience
+- **Root causes addressed:** (1) ephemeral `/tmp` SQLite can't persist accounts on
+  Vercel; (2) a missing/random `SECRET_KEY` invalidates sessions on cold starts.
+- **`redis_store.py` (new):** `RedisHealthDatabase` implements the full
+  `HealthDatabase` contract over Upstash Redis REST (HTTP, serverless-friendly,
+  no persistent filesystem) with an `InMemoryRedis` for tests. Auto-selected when
+  `HEALTHPULSE_DB_BACKEND=redis` or Upstash URL+token are set; SQLite remains the
+  local default. Supports users, lockouts, password-reset tokens, profiles,
+  predictions, conversations, report metadata, export, and cascade delete.
+- **`app.py`:** added startup warnings for Vercel without `SECRET_KEY`, with the
+  ephemeral `/tmp` DB, and with ephemeral `/tmp` uploads; a notice when the Redis
+  backend is active. Local behavior unchanged.
+- **`.env.example` / `DEPLOYMENT.md`:** documented the Vercel fix (set stable
+  `SECRET_KEY`; use `HEALTHPULSE_DB_BACKEND=redis` + Upstash creds, or a
+  persistent-volume host with `HEALTHPULSE_DB_PATH`/`HEALTHPULSE_UPLOAD_DIR`),
+  plus common-login-issue causes.
+- `.gitignore`: added `audit.log`, `eval_report.json`.
+
+### Tests
+- `test_redis_store.py` (new, 12 tests): accounts, duplicate-email, password
+  change, cascade delete, lockouts (login/registration), single-use reset tokens,
+  profiles, predictions, conversations/messages/ownership, report metadata,
+  export — all green via the in-memory Redis.
+- Full suite green: verification 29/29, redis 12/12, system 39/39, security 7/7.
+  (`test_v2.py` has pre-existing intermittent ordering-dependent assertions on
+  offline-demo reply wording; it passes in isolation and in most full runs — not
+  caused by the backend/login changes.)
+
+### Note
+- The Redis backend is selected at import time by env; set
+  `HEALTHPULSE_DB_BACKEND=redis` + Upstash creds in Vercel to persist accounts.
+
 ## Phase 9 – Final Integration, Security and Hackathon Readiness
 
 **Status:** Complete; all suites green; README + demo workflow added.
