@@ -1,9 +1,10 @@
-const CACHE_NAME = 'healthpulse-pwa-v2';
+const CACHE_NAME = 'healthpulse-pwa-v3';
 const CORE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
   '/css/styles.css',
+  '/css/v2.css',
   '/js/conditions.js',
   '/js/rules.js',
   '/js/reference-guides.js',
@@ -12,6 +13,7 @@ const CORE_ASSETS = [
   '/js/healthguide.js',
   '/js/report_parser.js',
   '/js/app.js',
+  '/js/v2.js',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-maskable-512.png'

@@ -6,6 +6,21 @@
 (function () {
   const THEME_KEY = 'healthpulse_theme';
   const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+  const PASSWORD_MIN = 8;
+  const PASSWORD_MAX = 128;
+
+  function isPasswordStrong(password) {
+    if (typeof password !== 'string') return false;
+    if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) return false;
+    if (!/[a-z]/.test(password)) return false;
+    if (!/[A-Z]/.test(password)) return false;
+    if (!/\d/.test(password)) return false;
+    return true;
+  }
+
+  function describePasswordRules() {
+    return 'Use 8-128 characters with uppercase, lowercase, and a number.';
+  }
 
   function applySavedTheme() {
     const saved = localStorage.getItem(THEME_KEY);
@@ -166,13 +181,8 @@
         emailEl?.focus();
         return;
       }
-      if (password.length < 8) {
-        showAlert('Password must be at least 8 characters long.');
-        passwordEl?.focus();
-        return;
-      }
-      if (!(/[A-Za-z]/.test(password) && /\d/.test(password))) {
-        showAlert('Password must include at least one letter and one number.');
+      if (!isPasswordStrong(password)) {
+        showAlert(describePasswordRules());
         passwordEl?.focus();
         return;
       }
@@ -205,10 +215,112 @@
     });
   }
 
+  function setupResetPanel() {
+    const forgotBtn = document.getElementById('forgot-password-btn');
+    const resetPanel = document.getElementById('reset-panel');
+    if (!forgotBtn || !resetPanel) return;
+
+    const requestResetBtn = document.getElementById('request-reset-btn');
+    const resetCodeBox = document.getElementById('reset-code-box');
+    const resetCodeEl = document.getElementById('reset-code');
+    const resetForm = document.getElementById('reset-form');
+    const resetPasswordEl = document.getElementById('reset-password');
+    const resetSubmitBtn = document.getElementById('reset-submit-btn');
+
+    const currentEmail = () => (document.getElementById('login-email')?.value || '').trim();
+
+    forgotBtn.addEventListener('click', () => {
+      resetPanel.hidden = false;
+      forgotBtn.hidden = true;
+      if (resetPasswordEl) resetPasswordEl.focus();
+    });
+
+    if (requestResetBtn) {
+      requestResetBtn.addEventListener('click', async () => {
+        const email = currentEmail();
+        if (!EMAIL_RE.test(email)) {
+          showAlert('Enter your account email above first, then request the reset code.');
+          return;
+        }
+        requestResetBtn.disabled = true;
+        requestResetBtn.textContent = 'Sending…';
+        try {
+          const res = await fetch('/api/auth/forgot-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            showAlert(data.error || 'Could not request a reset code.');
+            return;
+          }
+          if (data.resetToken) {
+            resetCodeEl.value = data.resetToken;
+            resetCodeBox.hidden = false;
+          }
+          showAlert('Reset code ready. Use it within one hour.');
+        } catch (_err) {
+          showAlert('Cannot reach the HealthPulse server. Please try again.');
+        } finally {
+          requestResetBtn.disabled = false;
+          requestResetBtn.textContent = 'Send reset code';
+        }
+      });
+    }
+
+    if (resetForm) {
+      resetForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        clearAlert();
+
+        const token = (resetCodeEl?.value || '').trim();
+        const password = resetPasswordEl?.value || '';
+
+        if (!token) {
+          showAlert('Request a reset code first.');
+          return;
+        }
+        if (!isPasswordStrong(password)) {
+          showAlert(describePasswordRules());
+          resetPasswordEl?.focus();
+          return;
+        }
+
+        resetSubmitBtn.disabled = true;
+        resetSubmitBtn.textContent = 'Updating…';
+        try {
+          const res = await fetch('/api/auth/reset-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token, password }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            showAlert(data.error || 'Could not reset password. The code may be expired or invalid.');
+            return;
+          }
+          showAlert('Password updated. You can now log in with your new password.');
+          resetPanel.hidden = true;
+          forgotBtn.hidden = false;
+          resetForm.reset();
+          resetCodeBox.hidden = true;
+          resetCodeEl.value = '';
+        } catch (_err) {
+          showAlert('Cannot reach the HealthPulse server. Please try again.');
+        } finally {
+          resetSubmitBtn.disabled = false;
+          resetSubmitBtn.textContent = 'Update password';
+        }
+      });
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     setupThemeToggle();
     setupPasswordToggles();
     setupLoginForm();
     setupRegisterForm();
+    setupResetPanel();
   });
 })();

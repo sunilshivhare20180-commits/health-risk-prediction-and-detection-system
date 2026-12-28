@@ -5,7 +5,7 @@
       "src": "app.py",
       "use": "@vercel/python",
       "config": {
-        "excludeFiles": "{data/**,visualizations/**,predictions.db,train_models.py,generate_datasets.py,test_system.py,README.md,requirements-dev.txt}"
+        "excludeFiles": "{data/**,visualizations/**,private_uploads/**,predictions.db,.env,.flask_secret,train_models.py,generate_datasets.py,test_system.py,test_v2.py,README.md,DEPLOYMENT.md,Dockerfile,.dockerignore,requirements-dev.txt}"
       }
     }
   ],

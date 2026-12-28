@@ -176,3 +176,138 @@ python test_system.py
    
 3. **Database Architecture:**
    - SQLite (`predictions.db`) provides lightweight, zero-configuration local ACID persistence for patient history.
+
+---
+
+# PS01 Addendum — Autonomous Claim-Level Fact-Verification Agent
+
+> **Medical safety:** HealthPulse AI is an educational healthcare-assistance and
+> risk-analysis platform. It is **not** a clinical diagnostic tool and does not
+> replace licensed professionals. The verification engine is an engineering
+> demonstration, **not clinical validation**.
+
+## 1. Project overview
+HealthPulse AI is a Flask + SQLite + Scikit-Learn web app that (a) predicts
+disease risk from user-entered biometrics using six trained models
+(heart, diabetes, hypertension, stroke, kidney, liver), (b) extracts data from
+medical reports via Gemini (with local evidence/field/confidence/range checks),
+and (c) — per PS01 — verifies AI-generated responses at the **claim level**:
+extract claims → retrieve evidence → verify each claim → detect hallucinations →
+produce a corrected, cited response.
+
+## 2. PS01 alignment
+PS01 workflow: **AI response → claim extraction → evidence retrieval →
+verification → hallucination detection → confidence → corrected response with
+citations.** Verdicts: `SUPPORTED`, `CONTRADICTED`, `UNSUPPORTED`,
+`UNVERIFIABLE` (uncertain claims are never called definitely false). Uncertain
+claims are routed to human review. The verifier is grounded only in retrieved
+evidence — the model's internal knowledge is never silently substituted for
+retrieved evidence.
+
+## 3. Architecture & workflow
+- `claim_extractor.py` — deterministic sentence splitting + optional Gemini
+  structured-JSON extraction (opt-in), with verbatim-substring validation.
+- `evidence_retriever.py` + `trusted_sources.py` — retrieval from supplied
+  context/evidence and a curated trusted-source registry (WHO, NIH, MedlinePlus,
+  CDC, NHS, …) via a pluggable `SearchProvider` (offline default).
+- `claim_verifier.py` — conservative verdicts with heuristic confidence
+  (relevance, source reliability, agreement, completeness, freshness,
+  consistency). Detects negation/numeric/logical contradictions and uncertain cases.
+- `citation_validator.py` — validates citations against actual evidence; never
+  invents URLs/titles/quotes.
+- `response_corrector.py` — preserves supported claims, corrects contradicted
+  ones with quoted evidence, qualifies unsupported ones, flags unverifiable ones.
+- `verification_engine.py` + `verification_models.py` — orchestration and
+  validated data structures; exposes `POST /api/verify-response`.
+- `verification_integration.py` — annotates AI Doctor / AI Therapist replies;
+  on failure returns `verification_unavailable` (never "verified").
+- `audit.py` + `rate_limit.py` — privacy-preserving audit (no medical content /
+  PII) and request rate limiting.
+
+### Report extraction & prediction (reused, not duplicated)
+- Report extraction keeps its existing evidence-quote, field-association,
+  confidence and range checks (`_validate_extracted_report`); extracted findings
+  flow through the same verification wrapper where appropriate. The app does
+  **not** auto-submit assessments from extracted data.
+- Disease prediction keeps the six Scikit-Learn models operational. A model risk
+  estimate is distinct from a medically established fact and from an explanation
+  of a model output. Synthetic-data performance does not establish real-world
+  clinical validity.
+
+## 4. Installation
+```powershell
+python -m pip install -r requirements.txt
+python app.py
+```
+Open http://127.0.0.1:5000 and log in (core features require authentication).
+Configure `GEMINI_API_KEY` / `AI_API_KEY` server-side (never in the browser) for
+live AI/report extraction.
+
+## 5. Configuration (environment variables, server-side only)
+- `GEMINI_API_KEY` / `AI_API_KEY` — provider keys (server-side only).
+- `GEMINI_MODEL` / `AI_MODEL` — model override.
+- `HEALTHPULSE_SECURE_COOKIES=1` — mark session cookies Secure (non-Vercel HTTPS).
+- `VERIFICATION_LLM_CLAIMS=1` — opt into Gemini-assisted claim extraction
+  (default off; deterministic extraction is the default).
+- `HEALTHPULSE_AUDIT_LOG` — audit log path (default: `audit.log` next to the app).
+
+## 6. API documentation (key endpoints)
+- `POST /api/verify-response` — body: `{response, question?, assistantType?,
+  relevantContext?|evidenceSources?}`. Returns claims, retrieved evidence,
+  verdicts, citations, confidence, corrected response, and `citationsByClaim` /
+  human-review / unverifiable ID lists. Requires authentication and is
+  rate-limited.
+- `POST /api/v2/chat` and `/api/v2/chat/stream` — AI Doctor / AI Therapist /
+  report-explainer replies; the response includes a `verification` annotation
+  (`verified` / `partial` / `no_factual_claims` / `verification_unavailable` /
+  `not_applicable`). Safety overrides are not labeled verified.
+- `POST /api/predict` — disease risk (model estimate, not a diagnosis).
+- `POST /api/extract_report` — report extraction with existing checks.
+- Auth: `/api/auth/register`, `/login`, `/logout`, `/forgot-password`,
+  `/reset-password`, `/change-password`, `/account` (see `auth.py`).
+
+## 7. Evaluation methodology
+`python scripts/evaluate_verifier.py` runs the real engine over
+`scripts/benchmark_dataset.json` (54 hand-reviewed cases) and reports strict
+hallucination vs broad-warning detection, factual accuracy, citation validity,
+false-positive rate, a confusion matrix, latency and cost. This is a **limited
+experimental benchmark, not clinical validation**.
+
+### Actual measured results (54 cases, local deterministic engine)
+- Factual accuracy: 0.796
+- Strict hallucination (CONTRADICTED): P=0.852 R=0.958 F1=0.902
+- Broad warning (CONTRADICTED/UNSUPPORTED): P=0.903 R=0.903 F1=0.903
+- Citation validity rate: 1.000
+- False-positive rate: 0.056
+- Avg latency: ~0.4 ms/case
+- Remaining gaps (honest findings): paraphrase recall (sup-004/sup-013),
+  compound second-clause (cmp-002), a few UNSUPPORTED/CONTRADICTED boundary
+  calls (uns-*), and one contradictory-evidence case (con-012).
+
+## 8. Test results (as of this build)
+- `python test_verification.py` → 29/29 pass
+- `python test_system.py` → 39/39 pass
+- `python test_v2.py` → 10/10 pass
+- `python test_security.py` → 7/7 pass (rate limiting + audit redaction)
+
+## 9. Limitations and medical safety
+- Not a clinical diagnostic or validated medical device; outputs are educational.
+- The engine is heuristic/rule-based, not a calibrated probabilistic model;
+  confidence is a heuristic score, not a calibrated probability.
+- Verification depends on supplied/retrieved evidence; without it, claims are
+  UNVERIFIABLE, not "true".
+- No automated submission of assessments from extracted data.
+- Audit logs deliberately omit medical content and PII; keys stay server-side.
+- The benchmark is small and experimental; expandable.
+
+## 10. Hackathon demonstration workflow
+1. Start the server and log in.
+2. Open the **🔍 Verify** tab and paste an AI response (or run the built-in demo).
+   Alternatively run `python scripts/demo_workflow.py` for a full walkthrough.
+3. Show: original response → extracted claims → retrieved evidence with citations
+   → per-claim verdicts/confidence → detected hallucinations → corrected response.
+4. Run `python scripts/evaluate_verifier.py` to show measured metrics and the
+   confusion matrix (labeled experimental).
+5. Point to the AI Doctor/AI Therapist chat, which attaches a `verification`
+   annotation and shows a "verification unavailable" warning when the service
+   cannot run (never claiming verified).

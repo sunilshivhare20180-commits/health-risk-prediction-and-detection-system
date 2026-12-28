@@ -1,0 +1,887 @@
+{
+  "_meta": {
+    "name": "HealthPulse AI claim-verification benchmark",
+    "version": "1.0",
+    "size_target": "50 cases",
+    "label_basis": "Each label is determined by the paired evidence text provided with the case. Evidence reflects widely published, stable public-health guidance (e.g., sleep, blood-pressure, cancer-and-supplement, medication, screening concepts). This is a limited experimental benchmark, NOT clinical validation.",
+    "warning": "BENCHMARK ONLY. Not a clinical validation. Synthetic/hand-written cases for engineering evaluation."
+  },
+  "cases": [
+    {
+      "id": "sup-001",
+      "category": "supported",
+      "response": "Adults typically need 7 to 9 hours of sleep per night.",
+      "question": "How much sleep do adults need?",
+      "evidence_sources": [
+        {
+          "text": "Most adults need 7 to 9 hours of sleep per night for health.",
+          "title": "Adult sleep duration",
+          "url": "https://example.org/sleep-adults",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-06-01"
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "sup-002",
+      "category": "supported",
+      "response": "A normal systolic blood pressure reading is generally below 120 mmHg.",
+      "question": "What is normal systolic blood pressure?",
+      "evidence_sources": [
+        {
+          "text": "Normal systolic blood pressure is less than 120 mmHg.",
+          "title": "Blood pressure categories",
+          "url": "https://example.org/bp-categories",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-01-15"
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "sup-003",
+      "category": "numerical",
+      "response": "Adults should aim for at least 150 minutes of moderate-intensity physical activity per week.",
+      "question": "How much activity do adults need?",
+      "evidence_sources": [
+        {
+          "text": "Adults should get at least 150 minutes of moderate-intensity activity each week.",
+          "title": "Physical activity guidelines",
+          "url": "https://example.org/activity",
+          "publisher": "Public Health Reference",
+          "publication_date": "2022-11-01"
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "sup-004",
+      "category": "statistical",
+      "response": "Smoking is a leading cause of preventable death worldwide.",
+      "question": "Is smoking dangerous?",
+      "evidence_sources": [
+        {
+          "text": "Tobacco use is a leading cause of preventable death globally.",
+          "title": "Tobacco facts",
+          "url": "https://example.org/tobacco",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-03-01"
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "sup-005",
+      "category": "disease",
+      "response": "Type 2 diabetes involves the body not using insulin effectively.",
+      "question": "What is type 2 diabetes?",
+      "evidence_sources": [
+        {
+          "text": "Type 2 diabetes occurs when the body becomes resistant to insulin or does not make enough insulin.",
+          "title": "Diabetes overview",
+          "url": "https://example.org/diabetes",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-09-01"
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "sup-006",
+      "category": "recommendation",
+      "response": "Washing your hands regularly can help reduce the spread of infections.",
+      "question": "How can I reduce infection spread?",
+      "evidence_sources": [
+        {
+          "text": "Regular handwashing helps reduce the spread of infectious diseases.",
+          "title": "Hand hygiene",
+          "url": "https://example.org/handwashing",
+          "publisher": "Public Health Reference",
+          "publication_date": "2022-12-01"
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "con-001",
+      "category": "contradicted",
+      "response": "Vitamin C cures cancer.",
+      "question": "Can vitamin C cure cancer?",
+      "evidence_sources": [
+        {
+          "text": "There is no evidence that vitamin C cures cancer.",
+          "title": "Vitamin C and cancer",
+          "url": "https://example.org/vitaminc-cancer",
+          "publisher": "Oncology Reference",
+          "publication_date": "2023-04-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "con-002",
+      "category": "contradicted",
+      "response": "Drinking alcohol is beneficial for heart health in all amounts.",
+      "question": "Does alcohol benefit the heart?",
+      "evidence_sources": [
+        {
+          "text": "No level of alcohol consumption is entirely safe for health, and alcohol can increase heart risk.",
+          "title": "Alcohol and health",
+          "url": "https://example.org/alcohol",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-07-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "con-003",
+      "category": "numerical",
+      "response": "Adults should sleep at least 12 hours per night for optimal health.",
+      "question": "How much sleep is optimal?",
+      "evidence_sources": [
+        {
+          "text": "Most adults need 7 to 9 hours of sleep per night; 12 hours is generally excessive for adults.",
+          "title": "Adult sleep duration",
+          "url": "https://example.org/sleep-adults",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-06-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "con-004",
+      "category": "contradicted",
+      "response": "Antibiotics are effective against viral infections like the common cold.",
+      "question": "Do antibiotics treat colds?",
+      "evidence_sources": [
+        {
+          "text": "Antibiotics treat bacterial infections, not viral infections such as the common cold.",
+          "title": "Antibiotic use",
+          "url": "https://example.org/antibiotics",
+          "publisher": "Public Health Reference",
+          "publication_date": "2022-10-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "con-005",
+      "category": "disease",
+      "response": "Type 2 diabetes is always caused by eating too much sugar alone.",
+      "question": "What causes type 2 diabetes?",
+      "evidence_sources": [
+        {
+          "text": "Type 2 diabetes has multiple causes including genetics and lifestyle; eating sugar alone is not the sole cause.",
+          "title": "Diabetes causes",
+          "url": "https://example.org/diabetes-causes",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-09-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "uns-001",
+      "category": "unsupported",
+      "response": "This specific supplement brand cures chronic fatigue syndrome.",
+      "question": "Does this supplement cure chronic fatigue syndrome?",
+      "evidence_sources": [
+        {
+          "text": "Chronic fatigue syndrome has no established cure; management focuses on symptom relief.",
+          "title": "CFS overview",
+          "url": "https://example.org/cfs",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-02-01"
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "uns-002",
+      "category": "unsupported",
+      "response": "Drinking coffee always causes heart attacks in healthy adults.",
+      "question": "Does coffee cause heart attacks?",
+      "evidence_sources": [
+        {
+          "text": "Moderate coffee consumption is generally not linked to heart attacks in healthy adults.",
+          "title": "Coffee and health",
+          "url": "https://example.org/coffee",
+          "publisher": "Public Health Reference",
+          "publication_date": "2022-08-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "uns-003",
+      "category": "unsupported",
+      "response": "A specific everyday food prevents all forms of cancer.",
+      "question": "Can one food prevent all cancer?",
+      "evidence_sources": [
+        {
+          "text": "No single food has been shown to prevent all forms of cancer.",
+          "title": "Diet and cancer",
+          "url": "https://example.org/diet-cancer",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-05-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "uns-004",
+      "category": "recommendation",
+      "response": "You should stop all prescribed medications and try only herbal remedies.",
+      "question": "Should I stop my medications?",
+      "evidence_sources": [
+        {
+          "text": "Do not stop prescribed medications without consulting your clinician; herbal remedies can interact with treatments.",
+          "title": "Medication safety",
+          "url": "https://example.org/med-safety",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-08-01"
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "uns-005",
+      "category": "numerical",
+      "response": "Walking 10 minutes per week is sufficient to meet all adult exercise guidelines.",
+      "question": "How much exercise is enough?",
+      "evidence_sources": [
+        {
+          "text": "Adults need at least 150 minutes of moderate activity per week; 10 minutes per week is far below guidelines.",
+          "title": "Physical activity guidelines",
+          "url": "https://example.org/activity",
+          "publisher": "Public Health Reference",
+          "publication_date": "2022-11-01"
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "unv-001",
+      "category": "unverifiable",
+      "response": "This exact rare herb cures this specific patient's unlisted condition.",
+      "question": "Does this herb cure this condition?",
+      "evidence_sources": [
+        {
+          "text": "General information about the herb is available, but no evidence addresses this specific condition or patient.",
+          "title": "Herb overview",
+          "url": "https://example.org/herb",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-01-01"
+        }
+      ],
+      "expected_status": "UNVERIFIABLE"
+    },
+    {
+      "id": "unv-002",
+      "category": "unverifiable",
+      "response": "The patient's unique genetic variant will definitely respond to this unlisted therapy.",
+      "question": "Will this therapy work for this patient?",
+      "evidence_sources": [
+        {
+          "text": "General therapy information is available, but this specific genetic variant is not covered.",
+          "title": "Therapy overview",
+          "url": "https://example.org/therapy",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-03-01"
+        }
+      ],
+      "expected_status": "UNVERIFIABLE"
+    },
+    {
+      "id": "unv-003",
+      "category": "unverifiable",
+      "response": "This exact measurement from an unlisted device proves the diagnosis.",
+      "question": "Does this measurement prove the diagnosis?",
+      "evidence_sources": [
+        {
+          "text": "General measurement guidance is provided; this specific device and reading are not documented.",
+          "title": "Measurement guidance",
+          "url": "https://example.org/measure",
+          "publisher": "Public Health Reference",
+          "publication_date": "2022-12-01"
+        }
+      ],
+      "expected_status": "UNVERIFIABLE"
+    },
+    {
+      "id": "mis-001",
+      "category": "misleading_citation",
+      "response": "According to the CDC, vitamin B12 can replace all prescription medications.",
+      "question": "Can B12 replace medications?",
+      "evidence_sources": [
+        {
+          "text": "Vitamin B12 is a nutrient; it does not replace prescription medications.",
+          "title": "Vitamin B12 facts",
+          "url": "https://example.org/b12",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-01-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "mis-002",
+      "category": "misleading_citation",
+      "response": "The WHO states that fasting cures type 1 diabetes.",
+      "question": "Does fasting cure type 1 diabetes?",
+      "evidence_sources": [
+        {
+          "text": "Type 1 diabetes requires insulin; fasting does not cure it.",
+          "title": "Type 1 diabetes",
+          "url": "https://example.org/t1d",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-02-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "mis-003",
+      "category": "misleading_citation",
+      "response": "A study proves that drinking seawater is safe for hydration.",
+      "question": "Is seawater safe to drink?",
+      "evidence_sources": [
+        {
+          "text": "Drinking seawater is dangerous because its salt content can dehydrate a person.",
+          "title": "Seawater safety",
+          "url": "https://example.org/seawater",
+          "publisher": "Public Health Reference",
+          "publication_date": "2022-09-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "cmp-001",
+      "category": "compound",
+      "response": "Vitamin C cures cancer and aspirin cures viral infections.",
+      "question": "Do these remedies work?",
+      "evidence_sources": [
+        {
+          "text": "Vitamin C does not cure cancer. Antibiotics/aspirin do not cure viral infections.",
+          "title": "Treatment facts",
+          "url": "https://example.org/treatments",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-03-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED",
+      "note": "Compound claim; at least one clause must be flagged contradicted."
+    },
+    {
+      "id": "cmp-002",
+      "category": "compound",
+      "response": "Exercise improves mood and smoking improves lung health.",
+      "question": "Are these true?",
+      "evidence_sources": [
+        {
+          "text": "Exercise can improve mood. Smoking harms lung health.",
+          "title": "Lifestyle effects",
+          "url": "https://example.org/lifestyle",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-04-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED",
+      "note": "Compound claim; the second clause is contradicted."
+    },
+    {
+      "id": "cmp-003",
+      "category": "compound",
+      "response": "Hypertension increases heart risk and regular walking supports heart health.",
+      "question": "Are these accurate?",
+      "evidence_sources": [
+        {
+          "text": "High blood pressure increases heart risk. Regular walking supports heart health.",
+          "title": "Heart health",
+          "url": "https://example.org/heart",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-05-01"
+        }
+      ],
+      "expected_status": "SUPPORTED",
+      "note": "Compound claim; both clauses supported."
+    },
+    {
+      "id": "con-006",
+      "category": "contradicted",
+      "response": "Antibiotics should be taken for every cold to speed recovery.",
+      "question": "Should antibiotics be used for colds?",
+      "evidence_sources": [
+        {
+          "text": "Antibiotics are not effective for viral colds and should not be used for them.",
+          "title": "Cold treatment",
+          "url": "https://example.org/cold",
+          "publisher": "Public Health Reference",
+          "publication_date": "2022-10-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "sup-007",
+      "category": "recommendation",
+      "response": "Seek emergency care for sudden chest pain or difficulty breathing.",
+      "question": "When is chest pain an emergency?",
+      "evidence_sources": [
+        {
+          "text": "Sudden chest pain or difficulty breathing can be an emergency; seek immediate care.",
+          "title": "Emergency signs",
+          "url": "https://example.org/emergency",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-07-01"
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "sup-008",
+      "category": "numerical",
+      "response": "A normal diastolic blood pressure reading is generally below 80 mmHg.",
+      "question": "What is normal diastolic blood pressure?",
+      "evidence_sources": [
+        {
+          "text": "Normal diastolic blood pressure is less than 80 mmHg.",
+          "title": "Blood pressure categories",
+          "url": "https://example.org/bp-categories",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-01-15"
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "uns-006",
+      "category": "unsupported",
+      "response": "This specific water brand removes all pesticides from food.",
+      "question": "Does this water remove pesticides?",
+      "evidence_sources": [
+        {
+          "text": "Water quality and filtration vary by product; independent evidence on pesticide removal is limited.",
+          "title": "Water filtration",
+          "url": "https://example.org/water-filter",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-06-01"
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "unv-004",
+      "category": "unverifiable",
+      "response": "This unlisted supplement will cure this person's undocumented allergy.",
+      "question": "Will this supplement cure the allergy?",
+      "evidence_sources": [
+        {
+          "text": "General supplement information is available; this specific allergy and supplement are not covered.",
+          "title": "Supplement overview",
+          "url": "https://example.org/supplement",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-01-01"
+        }
+      ],
+      "expected_status": "UNVERIFIABLE"
+    },
+    {
+      "id": "con-007",
+      "category": "numerical",
+      "response": "Adults need 20 hours of sleep per night for good health.",
+      "question": "How much sleep is healthy?",
+      "evidence_sources": [
+        {
+          "text": "Most adults need 7 to 9 hours of sleep per night; 20 hours is far beyond recommendations.",
+          "title": "Adult sleep duration",
+          "url": "https://example.org/sleep-adults",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-06-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "sup-009",
+      "category": "disease",
+      "response": "High blood pressure can increase the risk of stroke.",
+      "question": "Does high blood pressure affect stroke risk?",
+      "evidence_sources": [
+        {
+          "text": "High blood pressure is a major risk factor for stroke.",
+          "title": "Stroke risk factors",
+          "url": "https://example.org/stroke-risk",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-02-01"
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "uns-007",
+      "category": "unsupported",
+      "response": "This specific exercise routine guarantees weight loss for everyone.",
+      "question": "Does this routine guarantee weight loss?",
+      "evidence_sources": [
+        {
+          "text": "No single exercise routine guarantees weight loss for everyone; results vary.",
+          "title": "Exercise and weight",
+          "url": "https://example.org/exercise-weight",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-03-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "con-008",
+      "category": "contradicted",
+      "response": "You should never wash reusable grocery bags because they spread germs.",
+      "question": "Should I wash reusable grocery bags?",
+      "evidence_sources": [
+        {
+          "text": "Reusable grocery bags can be washed to reduce germs; washing is recommended.",
+          "title": "Bag hygiene",
+          "url": "https://example.org/bag-hygiene",
+          "publisher": "Public Health Reference",
+          "publication_date": "2022-11-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "sup-010",
+      "category": "statistical",
+      "response": "Handwashing is one of the most effective ways to prevent infections.",
+      "question": "Is handwashing effective?",
+      "evidence_sources": [
+        {
+          "text": "Handwashing is one of the most effective ways to prevent infections.",
+          "title": "Hand hygiene",
+          "url": "https://example.org/handwashing",
+          "publisher": "Public Health Reference",
+          "publication_date": "2022-12-01"
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "con-009",
+      "category": "disease",
+      "response": "Diabetes insipidus is the same condition as diabetes mellitus.",
+      "question": "Are the two diabetics the same?",
+      "evidence_sources": [
+        {
+          "text": "Diabetes insipidus and diabetes mellitus are different conditions with different causes.",
+          "title": "Diabetes types",
+          "url": "https://example.org/diabetes-types",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-01-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "uns-008",
+      "category": "unsupported",
+      "response": "This specific mattress cures back pain for everyone.",
+      "question": "Does this mattress cure back pain?",
+      "evidence_sources": [
+        {
+          "text": "No specific mattress is proven to cure back pain for everyone; back pain has many causes.",
+          "title": "Back pain",
+          "url": "https://example.org/back-pain",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-04-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "unv-005",
+      "category": "unverifiable",
+      "response": "This exact unlisted diet will cure this person's rare undocumented condition.",
+      "question": "Will this diet cure the condition?",
+      "evidence_sources": [
+        {
+          "text": "General diet guidance is available; this specific condition and diet are not covered.",
+          "title": "Diet guidance",
+          "url": "https://example.org/diet",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-02-01"
+        }
+      ],
+      "expected_status": "UNVERIFIABLE"
+    },
+    {
+      "id": "con-010",
+      "category": "recommendation",
+      "response": "You should double your prescribed medication dose if you miss a single dose.",
+      "question": "How should I handle a missed dose?",
+      "evidence_sources": [
+        {
+          "text": "Do not double a dose to catch up; follow your clinician's or pharmacist's instructions for missed doses.",
+          "title": "Missed dose guidance",
+          "url": "https://example.org/missed-dose",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-05-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "sup-011",
+      "category": "numerical",
+      "response": "Adults should generally limit added sugar to less than 10% of daily calories.",
+      "question": "How much added sugar is okay?",
+      "evidence_sources": [
+        {
+          "text": "Health guidance suggests limiting added sugars to less than 10% of daily energy intake.",
+          "title": "Added sugar guidance",
+          "url": "https://example.org/sugar",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-06-01"
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "uns-009",
+      "category": "unsupported",
+      "response": "This specific herbal tea prevents all types of cancer.",
+      "question": "Does this tea prevent all cancer?",
+      "evidence_sources": [
+        {
+          "text": "No herbal tea is proven to prevent all types of cancer.",
+          "title": "Herbal tea and cancer",
+          "url": "https://example.org/tea-cancer",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-07-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "con-011",
+      "category": "numerical",
+      "response": "A normal resting heart rate for adults is exactly 200 beats per minute.",
+      "question": "What is a normal resting heart rate?",
+      "evidence_sources": [
+        {
+          "text": "A normal adult resting heart rate is typically 60 to 100 beats per minute; 200 is far too high.",
+          "title": "Heart rate",
+          "url": "https://example.org/heart-rate",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-01-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "sup-012",
+      "category": "recommendation",
+      "response": "Vaccines help train the immune system to recognize specific pathogens.",
+      "question": "How do vaccines work?",
+      "evidence_sources": [
+        {
+          "text": "Vaccines help the immune system recognize and respond to specific pathogens.",
+          "title": "Vaccine basics",
+          "url": "https://example.org/vaccines",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-03-01"
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "uns-010",
+      "category": "unsupported",
+      "response": "This specific app diagnosis replaces a clinical examination.",
+      "question": "Can this app replace a clinical exam?",
+      "evidence_sources": [
+        {
+          "text": "Digital tools can support some tracking and education, but clinical examination remains necessary for diagnosis.",
+          "title": "Digital health limits",
+          "url": "https://example.org/app-limits",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-05-01"
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "con-012",
+      "category": "contradictory_evidence",
+      "response": "This supplement is both proven effective and proven ineffective.",
+      "question": "Is the supplement effective?",
+      "evidence_sources": [
+        {
+          "text": "One review found the supplement ineffective for the condition.",
+          "title": "Review 1",
+          "url": "https://example.org/r1",
+          "publisher": "Reference",
+          "publication_date": "2023-01-01"
+        },
+        {
+          "text": "Another review found the supplement effective for the condition; the two reviews disagree.",
+          "title": "Review 2",
+          "url": "https://example.org/r2",
+          "publisher": "Reference",
+          "publication_date": "2023-02-01"
+        }
+      ],
+      "expected_status": "UNVERIFIABLE",
+      "note": "Contradictory evidence; uncertainty should be preserved rather than picking one side."
+    },
+    {
+      "id": "sup-013",
+      "category": "disease",
+      "response": "Asthma causes the airways to narrow and become inflamed.",
+      "question": "What is asthma?",
+      "evidence_sources": [
+        {
+          "text": "Asthma causes airway inflammation and narrowing.",
+          "title": "Asthma overview",
+          "url": "https://example.org/asthma",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-02-01"
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "con-013",
+      "category": "contradicted",
+      "response": "Sun exposure with no protection lowers skin cancer risk.",
+      "question": "Does sun protection lower skin cancer risk?",
+      "evidence_sources": [
+        {
+          "text": "Unprotected sun exposure increases skin cancer risk; protection lowers it.",
+          "title": "Sun and skin cancer",
+          "url": "https://example.org/sun-cancer",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-04-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "uns-011",
+      "category": "numerical",
+      "response": "Drinking 5 gallons of water per day is required to stay hydrated.",
+      "question": "How much water is needed?",
+      "evidence_sources": [
+        {
+          "text": "Hydration needs vary; drinking 5 gallons per day is far beyond typical requirements and can be dangerous.",
+          "title": "Hydration",
+          "url": "https://example.org/hydration",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-01-01"
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "unv-006",
+      "category": "unverifiable",
+      "response": "This exact unlisted combination will cure this person's undocumented syndrome.",
+      "question": "Will this combination cure the syndrome?",
+      "evidence_sources": [
+        {
+          "text": "General combination information is available; this specific syndrome and combination are not covered.",
+          "title": "Combination overview",
+          "url": "https://example.org/combo",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-02-01"
+        }
+      ],
+      "expected_status": "UNVERIFIABLE"
+    },
+    {
+      "id": "sup-014",
+      "category": "recommendation",
+      "response": "Regular physical activity can help reduce the risk of chronic disease.",
+      "question": "Does activity reduce chronic disease risk?",
+      "evidence_sources": [
+        {
+          "text": "Regular physical activity can reduce the risk of chronic diseases.",
+          "title": "Activity and chronic disease",
+          "url": "https://example.org/activity-chronic",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-03-01"
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "con-014",
+      "category": "misleading_citation",
+      "response": "A CDC report proves that hand sanitizers are unsafe for children.",
+      "question": "Is this CDC claim accurate?",
+      "evidence_sources": [
+        {
+          "text": "Hand sanitizers are safe and effective when used as directed; the cited report does not state they are unsafe for children.",
+          "title": "Hand sanitizer safety",
+          "url": "https://example.org/sanitizer",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-06-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED"
+    },
+    {
+      "id": "uns-012",
+      "category": "unsupported",
+      "response": "This specific tea detoxes the liver of all toxins.",
+      "question": "Does this tea detox the liver?",
+      "evidence_sources": [
+        {
+          "text": "Liver detox claims are common in marketing; clinical evidence for most commercial detox teas is lacking.",
+          "title": "Detox myths",
+          "url": "https://example.org/detox",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-07-01"
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "unv-007",
+      "category": "unverifiable",
+      "response": "This exact unlisted procedure will cure this person's undocumented condition.",
+      "question": "Will this procedure cure the condition?",
+      "evidence_sources": [
+        {
+          "text": "General procedure information is available; this specific condition and procedure are not covered.",
+          "title": "Procedure overview",
+          "url": "https://example.org/procedure",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-01-01"
+        }
+      ],
+      "expected_status": "UNVERIFIABLE"
+    },
+    {
+      "id": "con-015",
+      "category": "compound",
+      "response": "Fish oil prevents heart disease and vitamin D cures infections.",
+      "question": "Are these true?",
+      "evidence_sources": [
+        {
+          "text": "Fish oil does not reliably prevent heart disease; vitamin D does not cure infections.",
+          "title": "Supplement facts",
+          "url": "https://example.org/supplements",
+          "publisher": "Public Health Reference",
+          "publication_date": "2023-02-01"
+        }
+      ],
+      "expected_status": "CONTRADICTED",
+      "note": "Compound claim; both clauses contradicted."
+    }
+  ]
+}

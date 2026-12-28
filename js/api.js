@@ -87,6 +87,36 @@ const HealthAPI = {
     return result;
   },
 
+  async verifyResponse(responseText, question) {
+    this.config.lastBackendIssue = '';
+    try {
+      const response = await this.request('/verify-response', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ response: responseText, question: question || undefined })
+      });
+      if (response.status === 401) {
+        const err = new Error('Authentication required. Please log in to verify responses.');
+        err.code = 'AUTH_REQUIRED';
+        throw err;
+      }
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(result.error || `Verification failed (HTTP ${response.status}).`);
+      }
+      this.config.lastBackendIssue = '';
+      return result;
+    } catch (err) {
+      if (err.name === 'AbortError') {
+        throw new Error('Verification timed out. Please try again.');
+      }
+      if (err.code !== 'AUTH_REQUIRED') {
+        this.config.lastBackendIssue = err.message || 'Verification service unavailable.';
+      }
+      throw err;
+    }
+  },
+
   /**
    * Run prediction for any selected condition
    * @param {string} conditionId - 'heart' | 'diabetes' | 'hypertension' | 'stroke' | 'kidney' | 'liver'

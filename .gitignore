@@ -8,3 +8,4 @@ visualizations/
 .venv/
 venv/
 .flask_secret
+private_uploads/

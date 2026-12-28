@@ -1,0 +1,335 @@
+/* ==========================================================================
+   HealthPulse AI — Phase 7 Verification Dashboard
+   Reuses existing design tokens (--bg-card, --border, --text-muted, --r-xl,
+   --shadow-lg, --primary, risk-* colors) and dark theme via [data-theme].
+   ========================================================================== */
+
+.verify-header {
+  max-width: 900px;
+  margin: 8px auto 18px;
+}
+
+.verify-intro {
+  color: var(--text-muted);
+  max-width: 720px;
+  line-height: 1.5;
+}
+
+.verify-form {
+  max-width: 900px;
+  margin: 0 auto 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.verify-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.verify-textarea {
+  min-height: 90px;
+  resize: vertical;
+  font-family: inherit;
+  line-height: 1.45;
+}
+
+.verify-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.verify-submit {
+  min-width: 180px;
+}
+
+.verify-status {
+  max-width: 900px;
+  margin: 0 auto 12px;
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  font-size: 0.9rem;
+}
+
+.verify-status.error {
+  border-color: var(--risk-high-border);
+  background: var(--risk-high-bg);
+  color: #b91c1c;
+}
+
+:root[data-theme="dark"] .verify-status.error {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #fca5a5;
+}
+
+.verify-progress {
+  max-width: 900px;
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.verify-progress-bar {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.verify-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--primary), var(--secondary));
+  transition: width 0.3s ease;
+}
+
+.verify-progress-text {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.verify-result {
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.verify-distinctions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.verify-distinction {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-card);
+  padding: 14px 16px;
+}
+
+.verify-distinction-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.verify-original,
+.verify-corrected {
+  white-space: pre-wrap;
+  line-height: 1.5;
+  font-size: 0.95rem;
+}
+
+.verify-corrected {
+  border-left: 4px solid var(--primary);
+  padding-left: 12px;
+}
+
+.verify-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.verify-summary-card {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-card);
+  padding: 14px;
+}
+
+.verify-summary-card .verify-summary-value {
+  font-size: 1.6rem;
+  font-weight: 800;
+  display: block;
+  line-height: 1.1;
+}
+
+.verify-summary-card .verify-summary-label {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.verify-summary-card.supported { border-top: 4px solid var(--risk-low); }
+.verify-summary-card.contradicted { border-top: 4px solid var(--risk-high); }
+.verify-summary-card.unsupported { border-top: 4px solid #f59e0b; }
+.verify-summary-card.unverifiable { border-top: 4px solid var(--text-muted); }
+.verify-summary-card.overall { border-top: 4px solid var(--primary); }
+
+.verify-claims {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.verify-claim-card {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+.verify-claim-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.verify-claim-header::-webkit-details-marker {
+  display: none;
+}
+
+.verify-claim-text {
+  flex: 1;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.verify-claim-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.verify-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.verify-badge.supported { background: var(--risk-low-bg); color: #047857; }
+.verify-badge.contradicted { background: var(--risk-high-bg); color: #b91c1c; }
+.verify-badge.unsupported { background: #fef3c7; color: #92400e; }
+.verify-badge.unverifiable { background: var(--bg-surface); color: var(--text-sub); }
+
+:root[data-theme="dark"] .verify-badge.supported { color: #6ee7b7; }
+:root[data-theme="dark"] .verify-badge.contradicted { color: #fca5a5; }
+:root[data-theme="dark"] .verify-badge.unsupported { color: #fcd34d; }
+
+.verify-confidence {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.verify-chevron {
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+}
+
+.verify-claim-card[open] .verify-chevron {
+  transform: rotate(180deg);
+}
+
+.verify-claim-body {
+  padding: 0 16px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.verify-evidence-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0 0;
+}
+
+.verify-evidence-item {
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 10px 12px;
+  background: var(--bg-surface);
+}
+
+.verify-evidence-quote {
+  font-style: italic;
+  margin: 4px 0 6px;
+  line-height: 1.45;
+}
+
+.verify-evidence-source {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.verify-evidence-source a {
+  color: var(--primary);
+  word-break: break-all;
+}
+
+.verify-human-review {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--risk-high-bg);
+  color: #b91c1c;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+:root[data-theme="dark"] .verify-human-review {
+  color: #fca5a5;
+}
+
+.verify-empty,
+.verify-error {
+  max-width: 900px;
+  margin: 16px auto;
+  padding: 20px;
+  border: 1px dashed var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.verify-error {
+  border-style: solid;
+  border-color: var(--risk-high-border);
+  background: var(--risk-high-bg);
+  color: #b91c1c;
+}
+
+:root[data-theme="dark"] .verify-error {
+  color: #fca5a5;
+}
+
+@media (max-width: 560px) {
+  .verify-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .verify-claim-header {
+    flex-wrap: wrap;
+  }
+
+  .verify-claim-text {
+    flex-basis: 100%;
+  }
+
+  .verify-claim-meta {
+    width: 100%;
+  }
+}

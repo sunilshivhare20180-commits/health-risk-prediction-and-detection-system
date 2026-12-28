@@ -1,0 +1,9 @@
+.git
+.env
+.flask_secret
+__pycache__
+*.pyc
+private_uploads/
+predictions.db
+.venv
+venv

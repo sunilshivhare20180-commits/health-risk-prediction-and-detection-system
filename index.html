@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -25,6 +25,8 @@
 
   <!-- Stylesheet -->
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/v2.css">
+  <link rel="stylesheet" href="css/verify.css">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -34,21 +36,25 @@
        ═══════════════════════════════════════════════════════════════════════ -->
   <header class="header-top">
     <div class="container nav-container">
-      <a href="#" class="brand-wrapper" data-jump-tab="assessment">
+      <a href="#" class="brand-wrapper" data-jump-tab="dashboard">
         <div class="brand-logo-icon">🩺</div>
         <div class="brand-info">
-          <h1>HealthPulse</h1>
-          <p>A simple health-learning demo</p>
+          <h1>HealthPulse AI</h1>
+          <p>Virtual healthcare companion</p>
         </div>
       </a>
 
       <nav aria-label="Main navigation">
         <ul class="nav-links">
-          <li><button type="button" class="nav-item active" data-tab="assessment" aria-controls="assessment-pane" aria-current="page">📋 Start</button></li>
-          <li><button type="button" class="nav-item" data-tab="results" aria-controls="results-pane">📊 My result</button></li>
-          <li><button type="button" class="nav-item" data-tab="explanation" aria-controls="explanation-pane">💬 Understand results</button></li>
-          <li><button type="button" class="nav-item" data-tab="guide" aria-controls="guide-pane">📚 Health topics</button></li>
-          <li><button type="button" class="nav-item" data-tab="history" aria-controls="history-pane">📁 Saved results</button></li>
+          <li><button type="button" class="nav-item active" data-tab="dashboard" aria-controls="dashboard-pane" aria-current="page">🏠 Dashboard</button></li>
+          <li><button type="button" class="nav-item" data-tab="specialists" aria-controls="specialists-pane">🩺 Specialists</button></li>
+          <li><button type="button" class="nav-item" data-tab="ai-doctor" aria-controls="ai-doctor-pane">💬 AI Doctor</button></li>
+          <li><button type="button" class="nav-item" data-tab="voice" aria-controls="voice-pane">🎙️ Voice</button></li>
+          <li><button type="button" class="nav-item" data-tab="assessment" aria-controls="assessment-pane">📊 Risk Assessment</button></li>
+          <li><button type="button" class="nav-item" data-tab="reports" aria-controls="reports-pane">📄 Reports</button></li>
+          <li><button type="button" class="nav-item" data-tab="verify" aria-controls="verify-pane">🔍 Verify</button></li>
+          <li><button type="button" class="nav-item" data-tab="conversations" aria-controls="conversations-pane">🗂️ History</button></li>
+          <li><button type="button" class="nav-item" data-tab="profile" aria-controls="profile-pane">⚙️ Profile</button></li>
         </ul>
       </nav>
 
@@ -86,9 +92,260 @@
     <div class="container">
 
       <!-- ─────────────────────────────────────────────────────────────────
-           TAB 1 — HEALTH ASSESSMENT
+           V2 TAB 1 — PERSONALIZED DASHBOARD
            ───────────────────────────────────────────────────────────────── -->
-      <section id="assessment-pane" class="tab-pane active" aria-labelledby="assessment-heading">
+      <section id="dashboard-pane" class="tab-pane active" aria-labelledby="v2-dash-welcome">
+        <div class="v2-hero">
+          <div style="position:relative;z-index:1">
+            <span class="v2-hero-eyebrow">HealthPulse AI 2.0</span>
+            <h2 id="v2-dash-welcome">Welcome back</h2>
+            <p>Talk naturally with 8 specialized AI healthcare assistants via text or voice, upload lab reports for plain-language clarity, or run ML health-risk screenings.</p>
+            <div class="v2-hero-actions">
+              <button type="button" class="v2-btn-hero-primary" data-jump-tab="ai-doctor">💬 Start AI Consultation</button>
+              <button type="button" class="v2-btn-hero-ghost" data-jump-tab="voice">🎙️ Voice Assistant</button>
+              <button type="button" class="v2-btn-hero-ghost" data-jump-tab="assessment">📊 Run Risk Screening</button>
+            </div>
+          </div>
+          <div class="v2-hero-stats">
+            <div class="v2-stat-glass"><strong id="v2-stat-specialists">8</strong><span>AI Specialists</span></div>
+            <div class="v2-stat-glass"><strong id="v2-stat-convs">0</strong><span>Conversations</span></div>
+            <div class="v2-stat-glass"><strong id="v2-stat-assessments">0</strong><span>ML Screenings</span></div>
+            <div class="v2-stat-glass"><strong id="v2-stat-reports">0</strong><span>Saved Reports</span></div>
+          </div>
+        </div>
+
+        <div class="v2-dash-grid">
+          <div class="v2-card">
+            <div class="v2-card-header">
+              <h3>Quick-Launch Specialists</h3>
+              <button type="button" class="v2-link-btn" data-jump-tab="specialists">View all 8 →</button>
+            </div>
+            <div id="v2-dash-specialists" class="v2-activity-list"></div>
+          </div>
+          <div class="v2-card">
+            <div class="v2-card-header">
+              <h3>Recent AI Conversations</h3>
+              <button type="button" class="v2-link-btn" data-jump-tab="conversations">History →</button>
+            </div>
+            <ul id="v2-dash-recent-convs" class="v2-activity-list"><li class="v2-empty-inline">Loading…</li></ul>
+          </div>
+          <div class="v2-card">
+            <div class="v2-card-header">
+              <h3>Recent ML Assessments</h3>
+              <button type="button" class="v2-link-btn" data-jump-tab="history">Records →</button>
+            </div>
+            <ul id="v2-dash-recent-assessments" class="v2-activity-list"><li class="v2-empty-inline">Loading…</li></ul>
+          </div>
+        </div>
+
+        <div class="v2-card">
+          <div class="v2-card-header">
+            <h3>Private Medical Reports</h3>
+            <button type="button" class="v2-link-btn" data-jump-tab="reports">Manage reports →</button>
+          </div>
+          <ul id="v2-dash-recent-reports" class="v2-activity-list"><li class="v2-empty-inline">Loading…</li></ul>
+        </div>
+        <div class="v2-disclaimer-bar">
+          <strong>Medical Safety Notice:</strong> HealthPulse AI provides educational health information and synthetic screening demos only. It cannot diagnose illnesses, prescribe medication, or replace a licensed clinician. In an emergency, call 911 or your local emergency number immediately.
+        </div>
+      </section>
+
+      <!-- ─────────────────────────────────────────────────────────────────
+           V2 TAB 2 — AI HEALTH SPECIALISTS
+           ───────────────────────────────────────────────────────────────── -->
+      <section id="specialists-pane" class="tab-pane" aria-labelledby="v2-spec-heading" hidden>
+        <div class="v2-section-header">
+          <div>
+            <h2 id="v2-spec-heading">AI Health Specialists</h2>
+            <p>Choose a specialized virtual health assistant with tailored expertise, follow-up questions, and safety guardrails.</p>
+          </div>
+          <span class="v2-ai-mode-pill"><span class="v2-ai-mode-dot"></span>Checking AI mode…</span>
+        </div>
+        <div id="v2-specialists-grid" class="v2-specialists-grid"></div>
+      </section>
+
+      <!-- ─────────────────────────────────────────────────────────────────
+           V2 TAB 3 — AI DOCTOR CONVERSATIONAL CHAT
+           ───────────────────────────────────────────────────────────────── -->
+      <section id="ai-doctor-pane" class="tab-pane" aria-labelledby="v2-chat-spec-name" hidden>
+        <div class="v2-section-header">
+          <div>
+            <h2>AI Doctor Consultation</h2>
+            <p>Context-aware conversations with structured preliminary assessments and safety triage.</p>
+          </div>
+          <span class="v2-ai-mode-pill"><span class="v2-ai-mode-dot"></span>Checking AI mode…</span>
+        </div>
+
+        <div class="v2-chat-shell">
+          <aside class="v2-chat-sidebar" aria-label="Specialist sessions">
+            <label for="v2-chat-specialist-select" style="font-size:0.78rem;font-weight:700;color:var(--v2-muted)">Active Specialist</label>
+            <select id="v2-chat-specialist-select" class="form-select"></select>
+            <button type="button" class="btn btn-sm btn-primary" id="v2-btn-new-conv">+ New Conversation</button>
+            <button type="button" class="btn btn-sm btn-secondary" id="v2-btn-clear-conv">Clear Specialist Chats</button>
+            <ul id="v2-chat-conv-list" class="v2-conv-list"></ul>
+          </aside>
+
+          <div class="v2-chat-main">
+            <header class="v2-chat-topbar">
+              <div class="v2-chat-spec-info">
+                <span id="v2-chat-spec-icon" style="font-size:26px">🩺</span>
+                <div>
+                  <h3 id="v2-chat-spec-name">AI General Physician Assistant</h3>
+                  <span id="v2-chat-spec-badge">Primary Care &amp; Triage</span>
+                </div>
+              </div>
+              <div class="v2-chat-top-actions">
+                <button type="button" class="btn btn-sm btn-secondary" id="v2-btn-regen" title="Regenerate last response">↻ Regenerate</button>
+                <button type="button" class="btn btn-sm btn-secondary" data-jump-tab="voice">🎙️ Voice Mode</button>
+              </div>
+            </header>
+
+            <div id="v2-safety-banner" class="v2-safety-banner" role="alert" hidden></div>
+            <div id="v2-chat-messages" class="v2-chat-messages" role="log" aria-live="polite"></div>
+            <div id="v2-prompts-bar" class="v2-prompts-bar" aria-label="Suggested prompts"></div>
+
+            <form id="v2-chat-form" class="v2-chat-composer">
+              <button type="button" id="v2-chat-mic-btn" class="v2-icon-btn" title="Speak message (Speech-to-Text)" aria-label="Speak message">🎙️</button>
+              <textarea id="v2-chat-input" rows="1" maxlength="4000" placeholder="Describe your symptoms or ask a health question…" aria-label="Message AI specialist"></textarea>
+              <button type="submit" class="btn btn-primary" id="v2-chat-send-btn">Send</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─────────────────────────────────────────────────────────────────
+           V2 TAB 4 — VOICE ASSISTANT STUDIO
+           ───────────────────────────────────────────────────────────────── -->
+      <section id="voice-pane" class="tab-pane" aria-labelledby="v2-voice-heading" hidden>
+        <div class="v2-voice-studio">
+          <h2 id="v2-voice-heading" style="margin:0 0 6px;font-family:'Plus Jakarta Sans',sans-serif">Voice Healthcare Assistant</h2>
+          <p style="margin:0;color:var(--v2-muted);font-size:0.92rem">Speak naturally, review your transcript, and hear AI responses read aloud.</p>
+
+          <div class="v2-voice-controls-row" style="margin-top:16px">
+            <select id="v2-voice-specialist-select" class="form-select" aria-label="Choose AI specialist"></select>
+            <select id="v2-voice-select" class="form-select" aria-label="Choose playback voice"></select>
+          </div>
+
+          <div class="v2-voice-orb-wrap">
+            <button type="button" id="v2-voice-orb" class="v2-voice-orb" aria-label="Tap to start or stop speaking">🎙️</button>
+            <p id="v2-voice-state" role="status" aria-live="polite" style="margin:0;font-weight:600;color:var(--v2-text)">Tap the microphone to start speaking</p>
+          </div>
+
+          <div class="v2-voice-transcript-box">
+            <label for="v2-voice-transcript" style="font-size:0.8rem;font-weight:700;color:var(--v2-muted)">Recognized / Editable Transcript</label>
+            <textarea id="v2-voice-transcript" class="form-input" rows="3" placeholder="Your spoken words will appear here so you can edit before sending…"></textarea>
+          </div>
+
+          <div class="v2-voice-controls-row">
+            <button type="button" id="v2-voice-send-btn" class="btn btn-primary">Send &amp; Speak Reply</button>
+            <button type="button" id="v2-voice-play-btn" class="btn btn-secondary">▶ Play</button>
+            <button type="button" id="v2-voice-pause-btn" class="btn btn-secondary">⏸ Pause / Resume</button>
+            <button type="button" id="v2-voice-stop-btn" class="btn btn-secondary">⏹ Stop</button>
+          </div>
+
+          <div id="v2-voice-reply" class="v2-voice-reply-box" hidden></div>
+          <div class="v2-disclaimer-bar">Voice recognition runs in your browser (best on Chrome/Edge). API keys are never exposed to the frontend.</div>
+        </div>
+      </section>
+
+      <!-- ─────────────────────────────────────────────────────────────────
+           V2 TAB 6 — PRIVATE MEDICAL REPORTS VAULT
+           ───────────────────────────────────────────────────────────────── -->
+      <section id="reports-pane" class="tab-pane" aria-labelledby="v2-reports-heading" hidden>
+        <div class="v2-section-header">
+          <div>
+            <h2 id="v2-reports-heading">Medical Reports Vault</h2>
+            <p>Privately upload PDF, JPG, or PNG lab reports. Files are validated, stored outside public URLs, and accessible only to your account.</p>
+          </div>
+        </div>
+        <div class="v2-card" style="margin-bottom:20px">
+          <form id="v2-report-upload-form" class="v2-form-stack">
+            <div class="v2-field-group">
+              <label for="v2-report-file-input">Upload Report (PDF, JPG, JPEG, PNG — max 8 MB)</label>
+              <input id="v2-report-file-input" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" class="form-input">
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+              <button type="submit" class="btn btn-primary">Upload Securely</button>
+              <span id="v2-report-upload-status" role="status" style="font-size:0.86rem;color:var(--v2-muted)"></span>
+            </div>
+          </form>
+        </div>
+        <div id="v2-report-explanation-box" class="v2-card" style="margin-bottom:20px" hidden></div>
+        <div id="v2-reports-list" class="v2-reports-grid"></div>
+      </section>
+
+      <!-- ─────────────────────────────────────────────────────────────────
+           V2 TAB 7 — CONVERSATION HISTORY
+           ───────────────────────────────────────────────────────────────── -->
+      <section id="conversations-pane" class="tab-pane" aria-labelledby="v2-convs-heading" hidden>
+        <div class="v2-section-header">
+          <div>
+            <h2 id="v2-convs-heading">Conversation History</h2>
+            <p>Resume or delete past consultations with any AI health specialist.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <select id="v2-conv-history-filter" class="form-select" aria-label="Filter by specialist"></select>
+            <button type="button" id="v2-btn-clear-all-convs" class="btn btn-sm btn-secondary">Clear All</button>
+          </div>
+        </div>
+        <div class="v2-card">
+          <ul id="v2-conv-history-list" class="v2-activity-list"></ul>
+        </div>
+      </section>
+
+      <!-- ─────────────────────────────────────────────────────────────────
+           V2 TAB 8 — PROFILE & SETTINGS
+           ───────────────────────────────────────────────────────────────── -->
+      <section id="profile-pane" class="tab-pane" aria-labelledby="v2-prof-heading" hidden>
+        <div class="v2-section-header">
+          <div>
+            <h2 id="v2-prof-heading">Profile &amp; Settings</h2>
+            <p>Manage your preferences, privacy settings, data exports, password, and account.</p>
+          </div>
+        </div>
+        <div class="v2-profile-grid">
+          <div class="v2-card">
+            <h3>Health Profile &amp; Privacy</h3>
+            <form id="v2-profile-form" class="v2-form-stack">
+              <div class="v2-field-group"><label for="v2-prof-name">Full Name</label><input id="v2-prof-name" class="form-input" readonly></div>
+              <div class="v2-field-group"><label for="v2-prof-email">Email</label><input id="v2-prof-email" class="form-input" readonly></div>
+              <div class="v2-field-group"><label for="v2-prof-age">Age Group</label><input id="v2-prof-age" class="form-input" placeholder="e.g. 25-34"></div>
+              <div class="v2-field-group"><label for="v2-prof-sex">Sex (optional)</label><input id="v2-prof-sex" class="form-input" placeholder="Optional"></div>
+              <div class="v2-field-group"><label for="v2-prof-allergies">Allergies (optional)</label><input id="v2-prof-allergies" class="form-input" placeholder="e.g. peanuts, penicillin"></div>
+              <div class="v2-field-group"><label for="v2-prof-diet">Dietary Preference</label><input id="v2-prof-diet" class="form-input" placeholder="e.g. vegetarian, balanced"></div>
+              <label class="v2-inline-check"><input id="v2-prof-save-convs" type="checkbox" checked> Save AI conversations to my account</label>
+              <button type="submit" class="btn btn-primary">Save Preferences</button>
+              <span id="v2-profile-status" role="status" style="font-size:0.84rem;color:var(--v2-teal)"></span>
+            </form>
+          </div>
+          <div class="v2-card">
+            <h3>Data Export &amp; Security</h3>
+            <div class="v2-form-stack">
+              <button type="button" id="v2-btn-export-data" class="btn btn-secondary">⬇️ Export All My Data (JSON)</button>
+              <hr style="border:none;border-top:1px solid var(--v2-border);margin:6px 0">
+              <form id="v2-change-pw-form" class="v2-form-stack">
+                <strong style="font-size:0.9rem">Change Password</strong>
+                <input id="v2-curr-pw" type="password" class="form-input" placeholder="Current password" required>
+                <input id="v2-new-pw" type="password" class="form-input" placeholder="New password (8+ chars, Aa1)" required>
+                <button type="submit" class="btn btn-primary">Update Password</button>
+                <span id="v2-pw-status" role="status" style="font-size:0.84rem;color:var(--v2-muted)"></span>
+              </form>
+              <hr style="border:none;border-top:1px solid var(--v2-border);margin:6px 0">
+              <form id="v2-delete-account-form" class="v2-form-stack">
+                <strong style="font-size:0.9rem;color:var(--v2-danger)">Delete Account</strong>
+                <input id="v2-del-pw" type="password" class="form-input" placeholder="Confirm password to delete" required>
+                <button type="submit" class="btn btn-secondary" style="color:var(--v2-danger)">Delete Account Permanently</button>
+                <span id="v2-del-status" role="status" style="font-size:0.84rem;color:var(--v2-danger)"></span>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─────────────────────────────────────────────────────────────────
+           TAB 1 — HEALTH ASSESSMENT (Preserved ML System)
+           ───────────────────────────────────────────────────────────────── -->
+      <section id="assessment-pane" class="tab-pane" aria-labelledby="assessment-heading" hidden>
 
         <div class="hero-heading">
           <h2 id="assessment-heading" tabindex="-1">What would you like to learn about?</h2>
@@ -649,6 +906,65 @@
     </section>
   </div>
 
+  <!-- ═══════════════════════════════════════════════════════════════════════
+     V2 TAB — CLAIM VERIFICATION DASHBOARD
+     ═══════════════════════════════════════════════════════════════════════ -->
+  <section id="verify-pane" class="tab-pane" aria-labelledby="verify-pane-title" hidden>
+    <div class="verify-header">
+      <span class="v2-hero-eyebrow">Fact Verification</span>
+      <h2 id="verify-pane-title">Verify an AI-generated response</h2>
+      <p class="verify-intro">
+        Paste an AI response. The system extracts individual claims, retrieves evidence,
+        checks each claim, and produces a clear summary of what is supported, contradicted,
+        unsupported, or unverifiable — with citations and a corrected answer.
+      </p>
+    </div>
+
+    <form id="verify-form" class="verify-form" novalidate>
+      <div class="verify-field">
+        <label class="auth-label" for="verify-response-input">AI-generated response</label>
+        <textarea id="verify-response-input" class="form-input verify-textarea" rows="7"
+          placeholder="Paste the AI response you want to verify..." required></textarea>
+      </div>
+      <div class="verify-field">
+        <label class="auth-label" for="verify-question-input">Optional original question or context</label>
+        <textarea id="verify-question-input" class="form-input verify-textarea" rows="2"
+          placeholder="Optional: the question the AI was answering, or extra context."></textarea>
+      </div>
+      <div class="verify-actions">
+        <button type="submit" class="auth-submit-btn verify-submit" id="verify-submit-btn">Verify response</button>
+        <button type="button" class="btn btn-secondary" id="verify-clear-btn">Clear</button>
+      </div>
+    </form>
+
+    <div id="verify-status" class="verify-status" role="status" aria-live="polite" hidden></div>
+
+    <div id="verify-progress" class="verify-progress" hidden>
+      <div class="verify-progress-bar"><div class="verify-progress-fill" id="verify-progress-fill"></div></div>
+      <span id="verify-progress-text" class="verify-progress-text" role="status" aria-live="polite">Verifying…</span>
+    </div>
+
+    <section id="verify-result" class="verify-result" hidden aria-live="polite">
+      <div class="verify-distinctions" role="list">
+        <div class="verify-distinction" role="listitem">
+          <span class="verify-distinction-label">Original AI response</span>
+          <div class="verify-original" id="verify-original"></div>
+        </div>
+      </div>
+
+      <div id="verify-summary" class="verify-summary"></div>
+
+      <div id="verify-claims" class="verify-claims"></div>
+
+      <div class="verify-distinctions" style="margin-top:20px">
+        <div class="verify-distinction" role="listitem">
+          <span class="verify-distinction-label">Corrected response</span>
+          <div class="verify-corrected" id="verify-corrected"></div>
+        </div>
+      </div>
+    </section>
+  </section>
+
   <div class="loading-overlay" id="loading-overlay" aria-hidden="true">
     <div class="loading-box">
       <div class="spinner"></div>
@@ -688,6 +1004,8 @@
   <script src="js/healthguide.js"></script>
   <script src="js/report_parser.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/v2.js"></script>
+  <script src="js/verify-ui.js"></script>
 
 </body>
 </html>

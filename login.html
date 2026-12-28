@@ -77,16 +77,57 @@
               <input type="checkbox" id="login-remember" name="rememberMe">
               <span>Remember me</span>
             </label>
+            <button type="button" class="auth-link-btn" id="forgot-password-btn">Forgot password?</button>
           </div>
 
           <button type="submit" class="auth-submit-btn" id="login-submit-btn">Log In</button>
         </form>
 
+        <div class="auth-reset" id="reset-panel" hidden>
+          <h3 class="auth-reset-title">Reset your password</h3>
+          <p class="auth-reset-hint">
+            No email delivery is configured, so we show your one-time reset code below.
+            Use it within one hour.
+          </p>
+          <div class="auth-reset-row">
+            <button type="button" class="auth-link-btn" id="request-reset-btn">Send reset code</button>
+          </div>
+          <div id="reset-code-box" class="auth-reset-code" hidden>
+            <label class="auth-label" for="reset-code">Reset code</label>
+            <input type="text" id="reset-code" class="form-input" readonly autocomplete="one-time-code">
+          </div>
+          <form class="auth-form auth-reset-form" id="reset-form" novalidate>
+            <div class="auth-field">
+              <label class="auth-label" for="reset-password">New password</label>
+              <div class="auth-password-wrap">
+                <input
+                  type="password"
+                  id="reset-password"
+                  class="form-input"
+                  placeholder="Enter a new password"
+                  autocomplete="new-password"
+                  required
+                >
+                <button
+                  type="button"
+                  class="auth-toggle-pw"
+                  data-target="reset-password"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >Show</button>
+              </div>
+              <span class="auth-hint">At least 8 characters, including uppercase, lowercase, and a number.</span>
+            </div>
+            <button type="submit" class="auth-submit-btn" id="reset-submit-btn">Update password</button>
+          </form>
+        </div>
+
         <div class="auth-footer-links">
           Don't have an account? <a href="/register">Create an account</a>
         </div>
         <p class="auth-disclaimer">
-          Email password recovery is unavailable because no outbound email service is configured on this server.
+          Password reset is available via "Forgot password?". This is an educational demo; the reset code is displayed locally
+          because no email delivery service is configured on this server.
         </p>
       </section>
     </div>
