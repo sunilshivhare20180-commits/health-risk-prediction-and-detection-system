@@ -155,20 +155,13 @@ const HealthPulseV2 = {
         this.saveProfile();
       });
     }
-    const exportBtn = document.getElementById('v2-btn-export-data');
-    if (exportBtn) exportBtn.addEventListener('click', () => this.exportUserData());
-    const pwForm = document.getElementById('v2-change-pw-form');
-    if (pwForm) {
-      pwForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        this.changePassword();
-      });
-    }
-    const delForm = document.getElementById('v2-delete-account-form');
-    if (delForm) {
-      delForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        this.deleteAccount();
+    const clearBtn = document.getElementById('v2-clear-local-preferences');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        localStorage.removeItem('healthpulse_preferences');
+        profileForm.reset();
+        const statusEl = document.getElementById('v2-profile-status');
+        if (statusEl) statusEl.textContent = 'Local preferences cleared.';
       });
     }
   },
@@ -904,90 +897,32 @@ const HealthPulseV2 = {
 
   // ---------------- PROFILE & SETTINGS ----------------
   async loadProfile() {
+    let p = {};
     try {
-      const data = await this.apiJson('/api/v2/profile');
-      const p = data.profile || {};
-      this.profile = p;
-      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
-      setVal('v2-prof-name', data.user?.fullName);
-      setVal('v2-prof-email', data.user?.email);
-      setVal('v2-prof-age', p.age_group);
-      setVal('v2-prof-sex', p.sex);
-      setVal('v2-prof-allergies', p.allergies);
-      setVal('v2-prof-diet', p.dietary_preference);
-      const saveChk = document.getElementById('v2-prof-save-convs');
-      if (saveChk) saveChk.checked = p.save_conversations !== false;
-    } catch (err) {
-      console.warn('Profile load failed:', err);
-    }
+      p = JSON.parse(localStorage.getItem('healthpulse_preferences') || '{}');
+    } catch (_) {}
+    this.profile = p;
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+    setVal('v2-prof-age', p.age_group);
+    setVal('v2-prof-sex', p.sex);
+    setVal('v2-prof-allergies', p.allergies);
+    setVal('v2-prof-diet', p.dietary_preference);
+    const saveChk = document.getElementById('v2-prof-save-convs');
+    if (saveChk) saveChk.checked = Boolean(p.save_conversations);
   },
 
   async saveProfile() {
     const statusEl = document.getElementById('v2-profile-status');
-    try {
-      await this.apiJson('/api/v2/profile', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ageGroup: document.getElementById('v2-prof-age')?.value || '',
-          sex: document.getElementById('v2-prof-sex')?.value || '',
-          allergies: document.getElementById('v2-prof-allergies')?.value || '',
-          dietaryPreference: document.getElementById('v2-prof-diet')?.value || '',
-          saveConversations: Boolean(document.getElementById('v2-prof-save-convs')?.checked),
-        }),
-      });
-      if (statusEl) statusEl.textContent = 'Preferences saved.';
-    } catch (err) {
-      if (statusEl) statusEl.textContent = err.message;
-    }
-  },
-
-  async exportUserData() {
-    try {
-      const data = await this.apiJson('/api/v2/account/export');
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `healthpulse-export-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      alert(err.message);
-    }
-  },
-
-  async changePassword() {
-    const statusEl = document.getElementById('v2-pw-status');
-    try {
-      const res = await this.apiJson('/api/auth/change-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          currentPassword: document.getElementById('v2-curr-pw')?.value || '',
-          newPassword: document.getElementById('v2-new-pw')?.value || '',
-        }),
-      });
-      if (statusEl) statusEl.textContent = res.message || 'Password updated.';
-      document.getElementById('v2-change-pw-form')?.reset();
-    } catch (err) {
-      if (statusEl) statusEl.textContent = err.message;
-    }
-  },
-
-  async deleteAccount() {
-    if (!confirm('Permanently delete your account and all health data? This cannot be undone.')) return;
-    const statusEl = document.getElementById('v2-del-status');
-    try {
-      const res = await this.apiJson('/api/auth/account', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: document.getElementById('v2-del-pw')?.value || '' }),
-      });
-      window.location.assign(res.redirectTo || '/register');
-    } catch (err) {
-      if (statusEl) statusEl.textContent = err.message;
-    }
+    const preferences = {
+      age_group: document.getElementById('v2-prof-age')?.value || '',
+      sex: document.getElementById('v2-prof-sex')?.value || '',
+      allergies: document.getElementById('v2-prof-allergies')?.value || '',
+      dietary_preference: document.getElementById('v2-prof-diet')?.value || '',
+      save_conversations: Boolean(document.getElementById('v2-prof-save-convs')?.checked),
+    };
+    localStorage.setItem('healthpulse_preferences', JSON.stringify(preferences));
+    this.profile = preferences;
+    if (statusEl) statusEl.textContent = 'Preferences saved locally.';
   },
 
   // ---------------- ML RESULT -> AI DOCTOR BRIDGE ----------------

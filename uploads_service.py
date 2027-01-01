@@ -1,6 +1,6 @@
 """
-Secure Medical Document Upload, Validation, Storage, and Text Extraction Service.
-Files are stored privately outside static web roots and accessed only by their owner.
+Secure medical document upload, validation, temporary storage, and text extraction.
+Uploads are not associated with accounts or users.
 """
 
 import os
@@ -18,7 +18,7 @@ ALLOWED_EXTENSIONS = {
 
 
 def resolve_upload_root():
-    """Return a private directory outside static folders for storing user uploads."""
+    """Return an upload directory outside static folders."""
     custom = os.environ.get('HEALTHPULSE_UPLOAD_DIR', '').strip()
     if custom:
         return os.path.abspath(custom)
@@ -69,14 +69,13 @@ def extract_text_from_pdf(file_bytes):
         raise ValueError('The PDF could not be read. Upload a valid, unlocked PDF.') from exc
 
 
-def save_private_upload(user_id, filename, ext, file_bytes):
-    """Persist validated file bytes in a user-scoped private directory."""
+def save_anonymous_upload(filename, ext, file_bytes):
+    """Persist validated file bytes in an account-free upload directory."""
     root = resolve_upload_root()
-    user_dir = os.path.join(root, f'user_{int(user_id)}')
-    os.makedirs(user_dir, exist_ok=True)
+    os.makedirs(root, exist_ok=True)
     report_id = f'RPT-{uuid4().hex[:12]}'
     stored_name = f'{report_id}{ext}'
-    full_path = os.path.join(user_dir, stored_name)
+    full_path = os.path.join(root, stored_name)
     with open(full_path, 'wb') as handle:
         handle.write(file_bytes)
     return report_id, full_path

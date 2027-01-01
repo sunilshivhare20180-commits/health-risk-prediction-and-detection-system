@@ -69,7 +69,6 @@
           <span class="status-dot simulated" id="backend-status-dot"></span>
           <span id="backend-status-text" aria-live="polite">Checking result options…</span>
         </button>
-        <button type="button" class="btn-logout" id="btn-logout" title="Log out of HealthPulse">Log out</button>
       </div>
     </div>
   </header>
@@ -98,7 +97,7 @@
         <div class="v2-hero">
           <div style="position:relative;z-index:1">
             <span class="v2-hero-eyebrow">HealthPulse AI 2.0</span>
-            <h2 id="v2-dash-welcome">Welcome back</h2>
+            <h2 id="v2-dash-welcome">Welcome</h2>
             <p>Talk naturally with 8 specialized AI healthcare assistants via text or voice, upload lab reports for plain-language clarity, or run ML health-risk screenings.</p>
             <div class="v2-hero-actions">
               <button type="button" class="v2-btn-hero-primary" data-jump-tab="ai-doctor">💬 Start AI Consultation</button>
@@ -140,7 +139,7 @@
 
         <div class="v2-card">
           <div class="v2-card-header">
-            <h3>Private Medical Reports</h3>
+            <h3>Medical Reports</h3>
             <button type="button" class="v2-link-btn" data-jump-tab="reports">Manage reports →</button>
           </div>
           <ul id="v2-dash-recent-reports" class="v2-activity-list"><li class="v2-empty-inline">Loading…</li></ul>
@@ -300,43 +299,27 @@
         <div class="v2-section-header">
           <div>
             <h2 id="v2-prof-heading">Profile &amp; Settings</h2>
-            <p>Manage your preferences, privacy settings, data exports, password, and account.</p>
+            <p>Manage optional preferences stored locally in this browser.</p>
           </div>
         </div>
         <div class="v2-profile-grid">
           <div class="v2-card">
-            <h3>Health Profile &amp; Privacy</h3>
+            <h3>Local Preferences</h3>
             <form id="v2-profile-form" class="v2-form-stack">
-              <div class="v2-field-group"><label for="v2-prof-name">Full Name</label><input id="v2-prof-name" class="form-input" readonly></div>
-              <div class="v2-field-group"><label for="v2-prof-email">Email</label><input id="v2-prof-email" class="form-input" readonly></div>
               <div class="v2-field-group"><label for="v2-prof-age">Age Group</label><input id="v2-prof-age" class="form-input" placeholder="e.g. 25-34"></div>
               <div class="v2-field-group"><label for="v2-prof-sex">Sex (optional)</label><input id="v2-prof-sex" class="form-input" placeholder="Optional"></div>
               <div class="v2-field-group"><label for="v2-prof-allergies">Allergies (optional)</label><input id="v2-prof-allergies" class="form-input" placeholder="e.g. peanuts, penicillin"></div>
               <div class="v2-field-group"><label for="v2-prof-diet">Dietary Preference</label><input id="v2-prof-diet" class="form-input" placeholder="e.g. vegetarian, balanced"></div>
-              <label class="v2-inline-check"><input id="v2-prof-save-convs" type="checkbox" checked> Save AI conversations to my account</label>
+              <label class="v2-inline-check"><input id="v2-prof-save-convs" type="checkbox"> Remember AI conversation preferences locally</label>
               <button type="submit" class="btn btn-primary">Save Preferences</button>
               <span id="v2-profile-status" role="status" style="font-size:0.84rem;color:var(--v2-teal)"></span>
             </form>
           </div>
           <div class="v2-card">
-            <h3>Data Export &amp; Security</h3>
+            <h3>Privacy</h3>
             <div class="v2-form-stack">
-              <button type="button" id="v2-btn-export-data" class="btn btn-secondary">⬇️ Export All My Data (JSON)</button>
-              <hr style="border:none;border-top:1px solid var(--v2-border);margin:6px 0">
-              <form id="v2-change-pw-form" class="v2-form-stack">
-                <strong style="font-size:0.9rem">Change Password</strong>
-                <input id="v2-curr-pw" type="password" class="form-input" placeholder="Current password" required>
-                <input id="v2-new-pw" type="password" class="form-input" placeholder="New password (8+ chars, Aa1)" required>
-                <button type="submit" class="btn btn-primary">Update Password</button>
-                <span id="v2-pw-status" role="status" style="font-size:0.84rem;color:var(--v2-muted)"></span>
-              </form>
-              <hr style="border:none;border-top:1px solid var(--v2-border);margin:6px 0">
-              <form id="v2-delete-account-form" class="v2-form-stack">
-                <strong style="font-size:0.9rem;color:var(--v2-danger)">Delete Account</strong>
-                <input id="v2-del-pw" type="password" class="form-input" placeholder="Confirm password to delete" required>
-                <button type="submit" class="btn btn-secondary" style="color:var(--v2-danger)">Delete Account Permanently</button>
-                <span id="v2-del-status" role="status" style="font-size:0.84rem;color:var(--v2-danger)"></span>
-              </form>
+              <p>No account is required. AI history is not saved on the server. Avoid entering identifiable medical information.</p>
+              <button type="button" id="v2-clear-local-preferences" class="btn btn-secondary">Clear Local Preferences</button>
             </div>
           </div>
         </div>
@@ -872,41 +855,6 @@
   <section id="print-report" class="print-report" aria-label="Printable health assessment report"></section>
 
   <!-- ═══════════════════════════════════════════════════════════════════════
-       LOADING OVERLAY
-       ═══════════════════════════════════════════════════════════════════════ -->
-  <div class="modal-backdrop" id="gemini-modal-backdrop" hidden>
-    <section class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="gemini-modal-title" aria-describedby="gemini-modal-description">
-      <header class="modal-header">
-        <div class="modal-title-group">
-          <span class="modal-icon" aria-hidden="true">🔐</span>
-          <h2 id="gemini-modal-title">Set up report reading</h2>
-        </div>
-        <button type="button" class="btn-close-modal" id="btn-close-gemini-modal" aria-label="Close scanner setup">✕</button>
-      </header>
-      <div class="modal-body">
-        <p class="modal-desc" id="gemini-modal-description">Report reading needs a Google AI key. When you enter it here, it is sent to the website service and kept in memory only until that service restarts. It is not saved in this browser or in the project files. Never enter a key on a website you do not trust.</p>
-        <div class="gemini-status-indicator" role="status" aria-live="polite">
-          <span class="status-dot" id="modal-status-dot" aria-hidden="true"></span>
-          <span id="modal-gemini-status-text">Checking configuration…</span>
-        </div>
-        <form id="gemini-key-form">
-          <label class="form-label" for="input-gemini-key">Google AI key</label>
-          <div class="key-input-wrapper">
-            <input class="form-input" id="input-gemini-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="512" required>
-            <button type="button" class="btn-toggle-key-visibility" id="btn-toggle-key" aria-label="Show API key" aria-pressed="false">Show</button>
-          </div>
-          <div class="modal-help-links"><a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Get a key from Google AI Studio</a></div>
-          <p class="gemini-key-feedback" id="gemini-key-feedback" role="status" aria-live="polite" hidden></p>
-          <div class="modal-actions">
-            <button type="button" class="btn btn-secondary" id="btn-clear-gemini-key">Use server key instead</button>
-            <button type="submit" class="btn btn-primary">Use key for this run</button>
-          </div>
-        </form>
-      </div>
-    </section>
-  </div>
-
-  <!-- ═══════════════════════════════════════════════════════════════════════
      V2 TAB — CLAIM VERIFICATION DASHBOARD
      ═══════════════════════════════════════════════════════════════════════ -->
   <section id="verify-pane" class="tab-pane" aria-labelledby="verify-pane-title" hidden>
@@ -922,17 +870,17 @@
 
     <form id="verify-form" class="verify-form" novalidate>
       <div class="verify-field">
-        <label class="auth-label" for="verify-response-input">AI-generated response</label>
+        <label class="form-label" for="verify-response-input">AI-generated response</label>
         <textarea id="verify-response-input" class="form-input verify-textarea" rows="7"
           placeholder="Paste the AI response you want to verify..." required></textarea>
       </div>
       <div class="verify-field">
-        <label class="auth-label" for="verify-question-input">Optional original question or context</label>
+        <label class="form-label" for="verify-question-input">Optional original question or context</label>
         <textarea id="verify-question-input" class="form-input verify-textarea" rows="2"
           placeholder="Optional: the question the AI was answering, or extra context."></textarea>
       </div>
       <div class="verify-actions">
-        <button type="submit" class="auth-submit-btn verify-submit" id="verify-submit-btn">Verify response</button>
+        <button type="submit" class="btn btn-primary verify-submit" id="verify-submit-btn">Verify response</button>
         <button type="button" class="btn btn-secondary" id="verify-clear-btn">Clear</button>
       </div>
     </form>

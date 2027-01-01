@@ -14,9 +14,7 @@ import json
 import time
 import base64
 import re
-import secrets
-import tempfile
-from datetime import timedelta
+from datetime import datetime
 from io import BytesIO
 import urllib.error
 import urllib.request
@@ -35,7 +33,6 @@ if hasattr(sys.stdout, 'reconfigure'):
 from flask import Flask, Response, request, jsonify, send_from_directory, stream_with_context
 import ai_service
 import audit
-import auth
 import database
 import rate_limit
 import specialists
@@ -43,6 +40,7 @@ import uploads_service
 import verification_engine
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 DATA_DIR = os.path.join(BASE_DIR, 'data')
 MODELS_DIR = os.path.join(BASE_DIR, 'saved_models')
 VIZ_DIR = os.path.join(BASE_DIR, 'visualizations')
@@ -70,67 +68,23 @@ def _load_dotenv(env_path):
 _load_dotenv(os.path.join(BASE_DIR, '.env'))
 
 
-def _resolve_secret_key():
-    env_key = os.environ.get('SECRET_KEY', '').strip() or os.environ.get('FLASK_SECRET_KEY', '').strip()
-    if env_key:
-        return env_key
-    secret_dir = BASE_DIR if os.access(BASE_DIR, os.W_OK) else tempfile.gettempdir()
-    secret_path = os.path.join(secret_dir, '.flask_secret')
-    try:
-        if os.path.exists(secret_path):
-            with open(secret_path, 'r', encoding='utf-8') as f:
-                existing = f.read().strip()
-                if existing:
-                    return existing
-        generated = secrets.token_hex(32)
-        with open(secret_path, 'w', encoding='utf-8') as f:
-            f.write(generated)
-        return generated
-    except OSError:
-        return secrets.token_hex(32)
-
-
-def _env_flag(name):
-    return os.environ.get(name, '').strip().lower() in {'1', 'true', 'yes', 'on'}
-
-
 app = Flask(__name__, static_folder=BASE_DIR)
-app.secret_key = _resolve_secret_key()
 app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024
-app.config['GEMINI_SESSION_API_KEY'] = ''
-app.config['SESSION_COOKIE_HTTPONLY'] = True
-app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
-app.config['SESSION_COOKIE_SECURE'] = (
-    bool(os.environ.get('VERCEL') or os.environ.get('VERCEL_ENV'))
-    or bool(os.environ.get('RENDER') or os.environ.get('RAILWAY_ENVIRONMENT'))
-    or os.environ.get('HEALTHPULSE_ENV', '').strip().lower() == 'production'
-    or _env_flag('HEALTHPULSE_SECURE_COOKIES')
-)
-if not (os.environ.get('SECRET_KEY', '').strip() or os.environ.get('FLASK_SECRET_KEY', '').strip()):
-    if os.environ.get('HEALTHPULSE_ENV', '').strip().lower() == 'production' or os.environ.get('PORT'):
-        print('[!] Warning: SECRET_KEY is not set in environment. Set a strong SECRET_KEY for multi-worker public deployments.')
-if os.environ.get('VERCEL') and not (os.environ.get('SECRET_KEY', '').strip() or os.environ.get('FLASK_SECRET_KEY', '').strip()):
-    print('[!] WARNING: Running on Vercel without SECRET_KEY. Each cold start generates a new signing key, '
-          'so login sessions will be invalidated and appear "not working". Set SECRET_KEY in the Vercel '
-          'environment variables to a stable random value.')
 if os.environ.get('VERCEL') and os.environ.get('HEALTHPULSE_DB_BACKEND', '').lower() == 'redis':
-    print('[i] Vercel: using the Redis (Upstash) persistence backend for accounts/data.')
+    print('[i] Vercel: using the Redis (Upstash) persistence backend for open-access data.')
 elif os.environ.get('VERCEL') and os.environ.get('UPSTASH_REDIS_REST_URL') and os.environ.get('UPSTASH_REDIS_REST_TOKEN'):
     print('[i] Vercel: Upstash credentials detected; Redis persistence backend will be used.')
 if os.environ.get('VERCEL') and os.environ.get('HEALTHPULSE_DB_PATH', '').strip() == '':
     print('[!] WARNING: On Vercel the SQLite database is written to the ephemeral /tmp filesystem. '
-          'Accounts and history will not persist reliably across cold starts/instances and login may fail '
-          'with "user not found". Set HEALTHPULSE_DB_BACKEND=redis with Upstash credentials (recommended), '
+          'History will not persist reliably across cold starts/instances. Set HEALTHPULSE_DB_BACKEND=redis with Upstash credentials (recommended), '
           'or set HEALTHPULSE_DB_PATH to a persistent volume, or deploy to a persistent host.')
 if os.environ.get('VERCEL') and os.environ.get('HEALTHPULSE_UPLOAD_DIR', '').strip() == '':
     print('[!] WARNING: On Vercel uploaded report files are stored in the ephemeral /tmp filesystem '
           'and may not persist across invocations. Set HEALTHPULSE_UPLOAD_DIR to persistent storage '
           '(or object storage) if report files must survive.')
-app.config['SESSION_COOKIE_NAME'] = 'healthpulse_session'
-app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
-app.register_blueprint(auth.auth_bp)
 
 REPORT_MAX_BYTES = 8 * 1024 * 1024
+
 REPORT_CONFIDENCE_THRESHOLD = 0.85
 REPORT_FIELDS_BY_CONDITION = {
     'heart': ['age', 'gender', 'chestPain', 'systolic', 'diastolic', 'cholesterol', 'maxHeartRate', 'exerciseAngina', 'stDepression', 'smoking', 'familyHistory'],
@@ -477,10 +431,9 @@ def _is_local_control_request():
 
 
 def _get_active_gemini_key():
-    session_key = app.config.get('GEMINI_SESSION_API_KEY', '').strip()
-    if session_key:
-        return session_key, 'session'
     environment_key = os.environ.get('GEMINI_API_KEY', '').strip()
+    if not environment_key:
+        environment_key = os.environ.get('AI_API_KEY', '').strip()
     return environment_key, 'environment' if environment_key else 'none'
 
 
@@ -516,7 +469,6 @@ def add_cors_headers(response):
 # FRONTEND STATIC ROUTES
 # --------------------------------------------------------------------------
 @app.route('/')
-@auth.login_required_page
 def serve_index():
     return send_from_directory(BASE_DIR, 'index.html')
 
@@ -524,8 +476,9 @@ def serve_index():
 def serve_static(path):
     normalized = path.replace('\\', '/')
     if normalized == 'index.html':
-        return auth.login_required_page(lambda: send_from_directory(BASE_DIR, 'index.html'))()
+        return send_from_directory(BASE_DIR, 'index.html')
     if normalized == 'manifest.json':
+
         return send_from_directory(BASE_DIR, 'manifest.json', mimetype='application/manifest+json')
     if normalized == 'sw.js':
         resp = send_from_directory(BASE_DIR, 'sw.js', mimetype='application/javascript')
@@ -543,22 +496,28 @@ def serve_static(path):
 def health_check():
     expected_conditions = set(CONDITION_FEATURES)
     loaded_conditions = list(LOADED_PACKAGES.keys())
+    backend_name = type(database.db).__name__
     return jsonify({
         'status': 'healthy' if expected_conditions.issubset(LOADED_PACKAGES) else 'degraded',
         'backend': 'Python / Flask',
         'ml_library': 'Scikit-Learn',
         'loaded_conditions': loaded_conditions,
-        'missing_conditions': sorted(expected_conditions - set(loaded_conditions)),
+        'missing_conditions': sorted(expected_conditions - set(LOADED_PACKAGES)),
         'capabilities': {
             'partial_input_imputation': True,
             'server_history': _is_local_control_request()
         },
-        'database': 'SQLite'
+        'database': backend_name,
+        'database_backend_env': os.environ.get('HEALTHPULSE_DB_BACKEND', '(unset)'),
+        'vercel': bool(os.environ.get('VERCEL') or os.environ.get('VERCEL_ENV')),
+        'upstash_configured': bool(
+            os.environ.get('UPSTASH_REDIS_REST_URL', '').strip()
+            and os.environ.get('UPSTASH_REDIS_REST_TOKEN', '').strip()
+        ),
     })
 
 
 @app.route('/api/gemini/status', methods=['GET'])
-@auth.login_required_api
 def gemini_status():
     api_key, source = _get_active_gemini_key()
     return jsonify({
@@ -568,33 +527,10 @@ def gemini_status():
     })
 
 
-@app.route('/api/gemini/key', methods=['POST'])
-@auth.login_required_api
-def set_gemini_key():
-    if not _is_local_control_request():
-        return jsonify({'error': 'Gemini key settings are available only from this computer.'}), 403
-    payload = request.get_json(silent=True)
-    if not isinstance(payload, dict) or not isinstance(payload.get('key'), str):
-        return jsonify({'error': 'Provide the Gemini API key as a string.'}), 400
-
-    key = payload['key'].strip()
-    if len(key) > 512 or any(ord(char) < 32 for char in key):
-        return jsonify({'error': 'The Gemini API key has an invalid format.'}), 400
-
-    app.config['GEMINI_SESSION_API_KEY'] = key
-    api_key, source = _get_active_gemini_key()
-
-    return jsonify({
-        'configured': bool(api_key),
-        'source': source,
-        'model': app.config.get('GEMINI_MODEL', 'gemini-1.5-flash')
-    })
-
-
 @app.route('/api/history', methods=['GET', 'DELETE'])
-@auth.login_required_api
 def prediction_history():
     if not _is_local_control_request():
+
         return jsonify({'error': 'Assessment history is available only from this computer.'}), 403
     if request.method == 'DELETE':
         database.clear_all_predictions()
@@ -603,18 +539,18 @@ def prediction_history():
 
 
 @app.route('/api/history/<record_id>', methods=['DELETE'])
-@auth.login_required_api
 def delete_prediction_history(record_id):
     if not _is_local_control_request():
+
         return jsonify({'error': 'Assessment history is available only from this computer.'}), 403
     if not database.delete_prediction(record_id):
         return jsonify({'error': 'Assessment record not found.'}), 404
     return jsonify({'deleted': record_id})
 
 @app.route('/api/predict', methods=['POST'])
-@auth.login_required_api
 def predict():
     payload = request.get_json(force=True, silent=True)
+
     if not isinstance(payload, dict):
         return jsonify({'error': 'Invalid JSON request payload'}), 400
 
@@ -762,7 +698,6 @@ def predict():
         record_id = f"REC-{uuid4().hex[:12]}"
         result_payload['recordId'] = record_id
         result_payload['serverHistoryStored'] = True
-        current_user = auth.get_current_user()
         database.save_prediction(
             record_id=record_id,
             condition_id=cond_id,
@@ -773,15 +708,15 @@ def predict():
             primary_factor=primary_factor,
             input_dict=raw_data,
             output_dict=result_payload,
-            user_id=current_user['id'] if current_user else None,
         )
+
 
     return jsonify(result_payload)
 
 @app.route('/api/explain', methods=['POST'])
-@auth.login_required_api
 def explain():
     payload = request.get_json(silent=True)
+
     if not isinstance(payload, dict):
         return jsonify({'error': 'Request body must be a JSON object.'}), 400
 
@@ -839,9 +774,9 @@ def explain():
 
 
 @app.route('/api/verify-response', methods=['POST'])
-@auth.login_required_api
 def verify_response():
     allowed, retry_after = rate_limit.allow_verify(request)
+
     if not allowed:
         response = jsonify({'error': 'Too many verification requests. Please slow down.'})
         response.headers['Retry-After'] = str(retry_after)
@@ -918,13 +853,13 @@ def verify_response():
         return jsonify({'error': str(exc)}), 400
 
     # Redacted audit event: no medical content, no free-text report, no PII.
-    current_user = auth.get_current_user()
     audit.log_event(
         'verify_response',
-        actor_id=current_user['id'] if current_user else None,
+        actor_id=None,
         detail=f"assistant={assistant_type or 'unknown'} claims={len(getattr(result, 'extracted_claims', []))}",
     )
     return jsonify(result.to_dict())
+
 
 # --------------------------------------------------------------------------
 # MEDICAL REPORT EXTRACTION (Gemini; uploaded documents are never parsed heuristically)
@@ -1250,9 +1185,9 @@ def _validate_extracted_report(model_result, condition_id, filename, source_text
 
 
 @app.route('/api/extract_report', methods=['POST'])
-@auth.login_required_api
 def extract_report():
     condition_id = request.form.get('condition', '') if request.files else ''
+
     filename = 'clinical_note.txt'
     file_bytes = b''
     mime_type = ''
@@ -1646,126 +1581,112 @@ def generate_clinical_recommendations(cond_id, data, risk_level):
 # --------------------------------------------------------------------------
 
 @app.route('/api/v2/ai/status', methods=['GET'])
-@auth.login_required_api
 def v2_ai_status():
-    session_key = app.config.get('GEMINI_SESSION_API_KEY', '').strip()
-    return jsonify(ai_service.get_public_ai_status(session_key_override=session_key))
+    return jsonify(ai_service.get_public_ai_status())
 
 
 @app.route('/api/v2/specialists', methods=['GET'])
-@auth.login_required_api
 def v2_list_specialists():
-    session_key = app.config.get('GEMINI_SESSION_API_KEY', '').strip()
     return jsonify({
         'specialists': specialists.list_specialists_public(),
-        'aiStatus': ai_service.get_public_ai_status(session_key_override=session_key),
+        'aiStatus': ai_service.get_public_ai_status(),
     })
 
 
 @app.route('/api/v2/dashboard', methods=['GET'])
-@auth.login_required_api
 def v2_dashboard():
-    user = auth.get_current_user()
-    profile = database.get_user_profile(user['id'])
-    convs = database.list_conversations(user['id'], limit=6)
-    reports = database.list_medical_reports(user['id'], limit=6)
-    assessments = database.get_user_predictions(user['id'], limit=6)
-    session_key = app.config.get('GEMINI_SESSION_API_KEY', '').strip()
-
+    profile = {
+        'age_group': '',
+        'sex': '',
+        'allergies': '',
+        'dietary_preference': '',
+        'save_conversations': True,
+        'preferred_voice': '',
+        'updated_at': None,
+    }
+    convs = []
+    reports = []
+    assessments = []
     return jsonify({
         'user': {
-            'id': user['id'],
-            'fullName': user['full_name'],
-            'email': user['email'],
+            'id': 0,
+            'fullName': 'Guest User',
+            'email': 'guest@example.com',
         },
         'profile': profile,
-        'aiStatus': ai_service.get_public_ai_status(session_key_override=session_key),
+        'aiStatus': ai_service.get_public_ai_status(),
         'recentConversations': convs,
         'recentReports': reports,
         'recentAssessments': assessments,
         'stats': {
-            'conversationCount': len(database.list_conversations(user['id'], limit=200)),
-            'reportCount': len(database.list_medical_reports(user['id'], limit=200)),
-            'assessmentCount': len(database.get_user_predictions(user['id'], limit=200)),
+            'conversationCount': 0,
+            'reportCount': 0,
+            'assessmentCount': 0,
             'specialistCount': len(specialists.SPECIALISTS),
         },
     })
 
 
 @app.route('/api/v2/profile', methods=['GET', 'PUT'])
-@auth.login_required_api
 def v2_profile():
-    user = auth.get_current_user()
+    defaults = {
+        'age_group': '',
+        'sex': '',
+        'allergies': '',
+        'dietary_preference': '',
+        'save_conversations': False,
+        'preferred_voice': '',
+        'updated_at': None,
+    }
     if request.method == 'GET':
         return jsonify({
-            'user': {
-                'id': user['id'],
-                'fullName': user['full_name'],
-                'email': user['email'],
-                'createdAt': user['created_at'],
-            },
-            'profile': database.get_user_profile(user['id']),
+            'profile': defaults,
         })
 
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
-        return jsonify({'error': 'Profile payload must be a JSON object.'}), 400
-    updated = database.upsert_user_profile(user['id'], payload)
-    return jsonify({'profile': updated})
-
-
-@app.route('/api/v2/account/export', methods=['GET'])
-@auth.login_required_api
-def v2_export_account_data():
-    user = auth.get_current_user()
-    exported = database.export_user_data(user['id'])
-    if not exported:
-        return jsonify({'error': 'User not found.'}), 404
-    return jsonify(exported)
+        return jsonify({'error': 'Request body must be a JSON object.'}), 400
+    allowed = {'age_group', 'sex', 'allergies', 'dietary_preference',
+               'save_conversations', 'preferred_voice'}
+    cleaned = {key: payload[key] for key in allowed if key in payload}
+    cleaned['save_conversations'] = bool(
+        payload.get('saveConversations', payload.get('save_conversations', False))
+    )
+    return jsonify({'profile': cleaned})
 
 
 @app.route('/api/v2/conversations', methods=['GET', 'POST', 'DELETE'])
-@auth.login_required_api
 def v2_conversations():
-    user = auth.get_current_user()
     if request.method == 'GET':
-        spec_id = request.args.get('specialistId')
-        if spec_id and not specialists.get_specialist(spec_id):
-            return jsonify({'error': 'Unknown specialist.'}), 400
-        return jsonify({'conversations': database.list_conversations(user['id'], specialist_id=spec_id)})
+        return jsonify({'conversations': []})
 
     if request.method == 'DELETE':
-        spec_id = request.args.get('specialistId')
-        database.clear_user_conversations(user['id'], specialist_id=spec_id)
-        return jsonify({'deleted': 'all', 'specialistId': spec_id})
+        return jsonify({'deleted': 'all'})
 
     payload = request.get_json(silent=True) or {}
     spec_id = payload.get('specialistId', specialists.DEFAULT_SPECIALIST_ID)
     if not specialists.get_specialist(spec_id):
         return jsonify({'error': 'Select a valid AI specialist.'}), 400
-    title = payload.get('title') or specialists.get_specialist(spec_id)['short_name']
-    conv = database.create_conversation(user['id'], spec_id, title=title)
-    return jsonify({'conversation': conv}), 201
+
+    return jsonify({
+        'conversation': {
+            'conversation_id': 'GUEST-CONV',
+            'specialist_id': spec_id,
+            'title': 'Guest Chat',
+            'created_at': datetime.now().isoformat()
+        }
+    }), 201
 
 
 @app.route('/api/v2/conversations/<conversation_id>', methods=['GET', 'DELETE'])
-@auth.login_required_api
 def v2_conversation_detail(conversation_id):
-    user = auth.get_current_user()
     if request.method == 'DELETE':
-        if not database.delete_conversation(user['id'], conversation_id):
-            return jsonify({'error': 'Conversation not found.'}), 404
         return jsonify({'deleted': conversation_id})
-
-    conv = database.get_conversation(user['id'], conversation_id)
-    if not conv:
-        return jsonify({'error': 'Conversation not found.'}), 404
-    messages = database.get_conversation_messages(user['id'], conversation_id)
-    return jsonify({'conversation': conv, 'messages': messages})
+    return jsonify({'error': 'Conversation history not available in guest mode.'}), 404
 
 
-def _handle_chat_turn(user, payload):
-    """Shared validation, persistence, and AI execution for /api/v2/chat and /api/v2/chat/stream."""
+def _handle_chat_turn(payload):
+    """Shared validation and AI execution for /api/v2/chat and /api/v2/chat/stream."""
     spec_id = payload.get('specialistId', specialists.DEFAULT_SPECIALIST_ID)
     if not isinstance(spec_id, str) or not specialists.get_specialist(spec_id):
         return None, (jsonify({'error': 'Select a valid AI specialist.'}), 400)
@@ -1777,60 +1698,32 @@ def _handle_chat_turn(user, payload):
     if len(message) > 4000:
         return None, (jsonify({'error': 'Message is too long (maximum 4000 characters).'}), 400)
 
-    allowed, retry_after = ai_service.check_rate_limit(user['id'])
+    # Simplified rate limiting for anonymous users
+    allowed, retry_after = rate_limit.allow_verify(request)
     if not allowed:
         resp = jsonify({'error': 'Too many AI requests. Please wait a moment.', 'retryAfter': retry_after})
         resp.headers['Retry-After'] = str(retry_after)
         return None, (resp, 429)
 
-    profile = database.get_user_profile(user['id'])
-    save_enabled = bool(profile.get('save_conversations', True))
-    conv_id = payload.get('conversationId')
     history = []
-
-    if conv_id:
-        conv = database.get_conversation(user['id'], conv_id)
-        if not conv:
-            return None, (jsonify({'error': 'Conversation not found.'}), 404)
-        if conv['specialist_id'] != spec_id:
-            return None, (jsonify({'error': 'Conversation belongs to a different specialist.'}), 400)
-        history = database.get_conversation_messages(user['id'], conv_id)
-    elif isinstance(payload.get('history'), list):
+    if isinstance(payload.get('history'), list):
         history = [
             {'role': str(m.get('role', 'user')), 'content': str(m.get('content', ''))}
             for m in payload['history'][-12:]
             if isinstance(m, dict) and m.get('content')
         ]
 
-    session_key = app.config.get('GEMINI_SESSION_API_KEY', '').strip()
     try:
         result = ai_service.generate_chat_reply(
             specialist_id=spec_id,
             history_messages=history,
             user_message=message,
-            session_key_override=session_key,
         )
     except RuntimeError as exc:
         return None, (jsonify({'error': str(exc)}), 502)
 
-    saved_assistant_msg = None
-    if save_enabled:
-        if not conv_id:
-            title_snippet = message[:55] + ('...' if len(message) > 55 else '')
-            conv = database.create_conversation(user['id'], spec_id, title=title_snippet)
-            conv_id = conv['conversation_id']
-        database.add_conversation_message(user['id'], conv_id, 'user', message)
-        saved_assistant_msg = database.add_conversation_message(
-            user['id'],
-            conv_id,
-            'assistant',
-            result['reply'],
-            urgency=result['urgency'],
-            mode=result['mode'],
-        )
-
     return {
-        'conversationId': conv_id,
+        'conversationId': 'GUEST-CONV',
         'specialistId': spec_id,
         'reply': result['reply'],
         'urgency': result['urgency'],
@@ -1839,32 +1732,32 @@ def _handle_chat_turn(user, payload):
         'provider': result['provider'],
         'model': result['model'],
         'usage': result['usage'],
-        'saved': save_enabled,
-        'message': saved_assistant_msg,
+        'saved': False,
+        'message': {
+            'role': 'assistant',
+            'content': result['reply'],
+            'created_at': datetime.now().isoformat()
+        },
     }, None
 
 
 @app.route('/api/v2/chat', methods=['POST'])
-@auth.login_required_api
 def v2_chat():
-    user = auth.get_current_user()
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         return jsonify({'error': 'Invalid JSON payload.'}), 400
-    result, err = _handle_chat_turn(user, payload)
+    result, err = _handle_chat_turn(payload)
     if err:
         return err
     return jsonify(result)
 
 
 @app.route('/api/v2/chat/stream', methods=['POST'])
-@auth.login_required_api
 def v2_chat_stream():
-    user = auth.get_current_user()
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         return jsonify({'error': 'Invalid JSON payload.'}), 400
-    result, err = _handle_chat_turn(user, payload)
+    result, err = _handle_chat_turn(payload)
     if err:
         return err
 
@@ -1887,7 +1780,6 @@ def v2_chat_stream():
 
 
 @app.route('/api/v2/ml/explain', methods=['POST'])
-@auth.login_required_api
 def v2_ml_explain():
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
@@ -1901,14 +1793,12 @@ def v2_ml_explain():
         for f in factors[:4]
         if isinstance(f, dict) and f.get('name')
     ]
-    session_key = app.config.get('GEMINI_SESSION_API_KEY', '').strip()
     try:
         result = ai_service.explain_ml_assessment(
             condition_name=condition_name,
             risk_score=risk_score,
             risk_level=risk_level,
             top_factors=top_factors,
-            session_key_override=session_key,
         )
         return jsonify(result)
     except RuntimeError as exc:
@@ -1916,11 +1806,9 @@ def v2_ml_explain():
 
 
 @app.route('/api/v2/reports', methods=['GET', 'POST'])
-@auth.login_required_api
 def v2_reports():
-    user = auth.get_current_user()
     if request.method == 'GET':
-        return jsonify({'reports': database.list_medical_reports(user['id'])})
+        return jsonify({'reports': []})
 
     if 'file' not in request.files:
         return jsonify({'error': 'Select a PDF, JPG, or PNG file to upload.'}), 400
@@ -1942,64 +1830,47 @@ def v2_reports():
     else:
         extracted_text = 'Image report uploaded. Ask the AI Medical Report Explainer or configure an AI_API_KEY for vision transcription.'
 
-    report_id, stored_path = uploads_service.save_private_upload(user['id'], safe_name, ext, file_bytes)
-    summary_preview = (extracted_text[:220] + '...') if len(extracted_text) > 220 else extracted_text
-    record = database.save_medical_report(
-        user_id=user['id'],
-        report_id=report_id,
-        filename=safe_name,
-        mime_type=mime_type,
-        file_size=len(file_bytes),
-        stored_path=stored_path,
-        extracted_text=extracted_text[:60000],
-        summary=summary_preview,
-    )
-    return jsonify({'report': record}), 201
+    return jsonify({
+        'report': {
+            'report_id': 'GUEST-REPORT',
+            'filename': safe_name,
+            'mime_type': mime_type,
+            'file_size': len(file_bytes),
+            'extracted_text': extracted_text,
+            'summary': extracted_text[:200],
+            'created_at': datetime.now().isoformat()
+        }
+    }), 201
 
 
 @app.route('/api/v2/reports/<report_id>', methods=['GET', 'DELETE'])
-@auth.login_required_api
 def v2_report_detail(report_id):
-    user = auth.get_current_user()
     if request.method == 'DELETE':
-        stored_path = database.delete_medical_report(user['id'], report_id)
-        if stored_path is None:
-            return jsonify({'error': 'Medical report not found.'}), 404
-        uploads_service.remove_private_file(stored_path)
         return jsonify({'deleted': report_id})
-
-    report = database.get_medical_report(user['id'], report_id)
-    if not report:
-        return jsonify({'error': 'Medical report not found.'}), 404
-    report.pop('stored_path', None)
-    return jsonify({'report': report})
+    return jsonify({'error': 'Report storage not available for guest sessions.'}), 404
 
 
 @app.route('/api/v2/reports/<report_id>/explain', methods=['POST'])
-@auth.login_required_api
 def v2_explain_report(report_id):
-    user = auth.get_current_user()
-    report = database.get_medical_report(user['id'], report_id)
-    if not report:
-        return jsonify({'error': 'Medical report not found.'}), 404
+    payload = request.get_json(silent=True) or {}
+    text_snippet = payload.get('text', '')
+    filename = payload.get('filename', 'report.pdf')
 
-    text_snippet = (report.get('extracted_text') or '').strip()
     prompt = (
-        f"Please explain this uploaded medical report ({report['filename']}) in simple language, "
+        f"Please explain this uploaded medical report ({filename}) in simple language, "
         f"identify any values outside typical reference ranges, and suggest questions for a doctor:\n\n"
         f"{text_snippet[:8000]}"
     )
-    session_key = app.config.get('GEMINI_SESSION_API_KEY', '').strip()
     try:
         result = ai_service.generate_chat_reply(
             specialist_id='report_explainer',
             history_messages=[],
             user_message=prompt,
-            session_key_override=session_key,
         )
-        return jsonify({'reportId': report_id, 'filename': report['filename'], **result})
+        return jsonify({'reportId': report_id, 'filename': filename, **result})
     except RuntimeError as exc:
         return jsonify({'error': str(exc)}), 502
+
 
 
 if __name__ == '__main__':

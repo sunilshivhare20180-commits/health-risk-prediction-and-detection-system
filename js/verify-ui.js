@@ -235,10 +235,7 @@
       renderResult(data, responseText);
     } catch (err) {
       hideProgress();
-      if (err.code === 'AUTH_REQUIRED') {
-        setStatus('Please log in to verify responses. You will be redirected to the login page.', 'error');
-        window.setTimeout(() => { window.location.assign('/login'); }, 1200);
-      } else if (err.name === 'AbortError') {
+      if (err.name === 'AbortError') {
         showError('Verification timed out. Please try again.');
         setStatus('Verification timed out. Your response was not verified.', 'error');
       } else {

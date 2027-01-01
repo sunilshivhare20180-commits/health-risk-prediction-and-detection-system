@@ -1,7 +1,7 @@
 """Simple, dependency-free request rate limiting (per identifier/IP).
 
-Used to cap brute-force / abuse on endpoints that are not login-locked
-(e.g. /api/verify-response, login, register). In-memory only; suitable for a
+Used to cap abuse on public endpoints
+(e.g. /api/verify-response). In-memory only; suitable for a
 single-process demo. For multi-worker production, use a shared store.
 """
 
@@ -30,8 +30,6 @@ class RateLimiter:
 
 # Default limiters (configurable via env where useful).
 _verify_limiter = RateLimiter(window_seconds=60, max_requests=30)
-_login_limiter = RateLimiter(window_seconds=60, max_requests=20)
-_register_limiter = RateLimiter(window_seconds=60, max_requests=10)
 
 
 def client_identifier(request):
@@ -41,11 +39,3 @@ def client_identifier(request):
 
 def allow_verify(request):
     return _verify_limiter.check(client_identifier(request))
-
-
-def allow_login(request):
-    return _login_limiter.check(client_identifier(request))
-
-
-def allow_register(request):
-    return _register_limiter.check(client_identifier(request))

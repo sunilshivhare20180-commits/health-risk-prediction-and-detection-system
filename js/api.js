@@ -46,19 +46,6 @@ const HealthAPI = {
     return result;
   },
 
-  async setGeminiKey(key) {
-    const response = await this.request('/gemini/key', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ key })
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(result.error || `Gemini key update failed (HTTP ${response.status}).`);
-    }
-    return result;
-  },
-
   async extractReport(file, conditionId) {
     const formData = new FormData();
     formData.append('file', file);
@@ -95,11 +82,6 @@ const HealthAPI = {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ response: responseText, question: question || undefined })
       });
-      if (response.status === 401) {
-        const err = new Error('Authentication required. Please log in to verify responses.');
-        err.code = 'AUTH_REQUIRED';
-        throw err;
-      }
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
         throw new Error(result.error || `Verification failed (HTTP ${response.status}).`);
@@ -110,9 +92,7 @@ const HealthAPI = {
       if (err.name === 'AbortError') {
         throw new Error('Verification timed out. Please try again.');
       }
-      if (err.code !== 'AUTH_REQUIRED') {
-        this.config.lastBackendIssue = err.message || 'Verification service unavailable.';
-      }
+      this.config.lastBackendIssue = err.message || 'Verification service unavailable.';
       throw err;
     }
   },

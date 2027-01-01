@@ -81,12 +81,11 @@ class VerificationApiTestCase(unittest.TestCase):
         self.client = app.test_client()
 
     def test_verify_response_api_returns_structured_result(self):
-        with patch('auth.get_current_user', return_value={'id': 1}):
-            response = self.client.post('/api/verify-response', json={
-                'response': 'A normal blood pressure is below 120/80 mmHg.',
-                'assistantType': 'ai_doctor',
-                'relevantContext': 'A normal blood pressure is below 120/80 mmHg.',
-            })
+        response = self.client.post('/api/verify-response', json={
+            'response': 'A normal blood pressure is below 120/80 mmHg.',
+            'assistantType': 'ai_doctor',
+            'relevantContext': 'A normal blood pressure is below 120/80 mmHg.',
+        })
         self.assertEqual(response.status_code, 200, response.get_json())
         data = response.get_json()
         self.assertEqual(data['verificationVerdicts'][0]['status'], 'SUPPORTED')
@@ -94,10 +93,9 @@ class VerificationApiTestCase(unittest.TestCase):
         self.assertIn('correctedResponse', data)
 
     def test_verify_response_api_rejects_missing_response(self):
-        with patch('auth.get_current_user', return_value={'id': 1}):
-            response = self.client.post('/api/verify-response', json={
-                'relevantContext': 'Some evidence.'
-            })
+        response = self.client.post('/api/verify-response', json={
+            'relevantContext': 'Some evidence.'
+        })
         self.assertEqual(response.status_code, 400)
         self.assertIn('response', response.get_json()['error'].lower())
 

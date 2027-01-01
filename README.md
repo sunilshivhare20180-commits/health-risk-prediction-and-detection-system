@@ -127,8 +127,6 @@ UTF-8 text reports and text-based PDFs are checked against selectable source tex
    ```
 3. Optionally choose another supported Gemini model with `GEMINI_MODEL` (default: `gemini-2.5-flash`). Flask serves the app on loopback (`127.0.0.1`) for local use. When deployed, set `GEMINI_API_KEY` in the host's private environment-variable settings; same-origin browser requests use the deployed Flask host. Never expose the key to site visitors or allow browser JavaScript to configure a shared production key.
 
-For a non-Vercel HTTPS deployment, set `HEALTHPULSE_SECURE_COOKIES=1` so authentication cookies are marked Secure. Vercel deployments enable Secure cookies automatically.
-
 Do not commit the key or place it in frontend JavaScript. Uploaded documents are transmitted to Google for processing, so upload only documents you are authorized to share and remove identifiers when possible. Extraction is a review aid: detected fields are limited to the selected assessment, uncertain or out-of-range values are omitted, and the app never submits an assessment automatically. A publicly deployed instance should add request-rate limits and abuse protection to guard the provider quota. Built-in sample reports are local demonstrations and do not call Gemini.
 
 ### Assessment history and storage
@@ -239,14 +237,13 @@ retrieved evidence.
 python -m pip install -r requirements.txt
 python app.py
 ```
-Open http://127.0.0.1:5000 and log in (core features require authentication).
+Open http://127.0.0.1:5000. The website is open-access and does not require an account.
 Configure `GEMINI_API_KEY` / `AI_API_KEY` server-side (never in the browser) for
 live AI/report extraction.
 
 ## 5. Configuration (environment variables, server-side only)
 - `GEMINI_API_KEY` / `AI_API_KEY` — provider keys (server-side only).
 - `GEMINI_MODEL` / `AI_MODEL` — model override.
-- `HEALTHPULSE_SECURE_COOKIES=1` — mark session cookies Secure (non-Vercel HTTPS).
 - `VERIFICATION_LLM_CLAIMS=1` — opt into Gemini-assisted claim extraction
   (default off; deterministic extraction is the default).
 - `HEALTHPULSE_AUDIT_LOG` — audit log path (default: `audit.log` next to the app).
@@ -255,16 +252,13 @@ live AI/report extraction.
 - `POST /api/verify-response` — body: `{response, question?, assistantType?,
   relevantContext?|evidenceSources?}`. Returns claims, retrieved evidence,
   verdicts, citations, confidence, corrected response, and `citationsByClaim` /
-  human-review / unverifiable ID lists. Requires authentication and is
-  rate-limited.
+  human-review / unverifiable ID lists. It is public and rate-limited.
 - `POST /api/v2/chat` and `/api/v2/chat/stream` — AI Doctor / AI Therapist /
   report-explainer replies; the response includes a `verification` annotation
   (`verified` / `partial` / `no_factual_claims` / `verification_unavailable` /
   `not_applicable`). Safety overrides are not labeled verified.
 - `POST /api/predict` — disease risk (model estimate, not a diagnosis).
 - `POST /api/extract_report` — report extraction with existing checks.
-- Auth: `/api/auth/register`, `/login`, `/logout`, `/forgot-password`,
-  `/reset-password`, `/change-password`, `/account` (see `auth.py`).
 
 ## 7. Evaluation methodology
 `python scripts/evaluate_verifier.py` runs the real engine over

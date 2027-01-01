@@ -29,14 +29,6 @@ class HealthSystemTestCase(unittest.TestCase):
     def setUp(self):
         self.client = app.test_client()
         database.init_db()
-        test_email = 'test-runner@healthpulse.local'
-        if not database.get_user_by_email(test_email):
-            from werkzeug.security import generate_password_hash
-            database.create_user('Test Runner', test_email, generate_password_hash('TestPass123'))
-        user = database.get_user_by_email(test_email)
-        with self.client.session_transaction() as sess:
-            sess['user_id'] = user['id']
-            sess['user_email'] = user['email']
 
     def test_01_health_endpoint(self):
         res = self.client.get('/api/health')
@@ -416,7 +408,7 @@ class HealthSystemTestCase(unittest.TestCase):
         self.assertIn('stDepression', data['missing'])
 
     def test_12_report_extraction_requires_gemini_configuration(self):
-        with patch.dict(os.environ, {'GEMINI_API_KEY': ''}):
+        with patch.dict(os.environ, {'GEMINI_API_KEY': '', 'AI_API_KEY': ''}):
             response = self.client.post('/api/extract_report', json={
                 'condition': 'heart',
                 'text': 'Medical laboratory report. Fasting glucose: 120 mg/dL.'
@@ -643,13 +635,6 @@ class HealthSystemTestCase(unittest.TestCase):
     def test_26_public_proxy_requests_do_not_store_or_expose_server_history(self):
         headers = {'Host': 'healthpulse.example', 'Origin': 'https://healthpulse.example'}
         local_proxy = {'REMOTE_ADDR': '127.0.0.1'}
-        login_res = self.client.post(
-            '/api/auth/login',
-            json={'email': 'test-runner@healthpulse.local', 'password': 'TestPass123'},
-            headers=headers,
-            environ_overrides=local_proxy
-        )
-        self.assertEqual(login_res.status_code, 200)
         with patch.object(app_module.database, 'save_prediction') as save_prediction:
             response = self.client.post(
                 '/api/predict',
@@ -822,137 +807,28 @@ class HealthSystemTestCase(unittest.TestCase):
                     self.assertTrue(app_module.database.delete_prediction('rec-vercel-test'))
                     self.assertEqual(app_module.database.get_all_predictions(limit=5), [])
 
-    def test_29_auth_registration_login_logout_and_protected_access(self):
-        import tempfile
-        import uuid
+    def test_29_open_access_pages_and_api(self):
+        client = app.test_client()
+        self.assertEqual(client.get('/').status_code, 200)
+        self.assertEqual(client.get('/index.html').status_code, 200)
+        self.assertEqual(client.get('/login').status_code, 404)
+        self.assertEqual(client.get('/register').status_code, 404)
+        response = client.post('/api/predict', json={
+            'condition': 'heart',
+            'data': {'age': 40},
+        })
+        self.assertEqual(response.status_code, 200)
 
-        with tempfile.TemporaryDirectory() as tmpdir:
-            auth_db = os.path.join(tmpdir, 'auth_test.db')
-            with patch.object(app_module.database, 'DB_PATH', auth_db):
-                app_module.database.init_db()
-                unauth = app.test_client()
-
-                # 1. Protected pages redirect to /login and protected APIs return 401
-                for page_route in ('/', '/index.html'):
-                    with unauth.get(page_route) as resp:
-                        self.assertEqual(resp.status_code, 302)
-                        self.assertIn('/login', resp.headers.get('Location', ''))
-
-                with unauth.post('/api/predict', json={'condition': 'heart', 'data': {'age': 40}}) as api_resp:
-                    self.assertEqual(api_resp.status_code, 401)
-
-                # 2. Login and Register pages are publicly accessible
-                for auth_page in ('/login', '/register'):
-                    with unauth.get(auth_page) as resp:
-                        self.assertEqual(resp.status_code, 200)
-
-                # 3. Validation checks on registration
-                bad_reg = unauth.post('/api/auth/register', json={
-                    'fullName': 'Alice Smith',
-                    'email': 'alice@example.com',
-                    'password': 'Password1',
-                    'confirmPassword': 'Mismatch1'
-                })
-                self.assertEqual(bad_reg.status_code, 400)
-
-                # 4. Successful registration stores hashed password & prevents duplicate email
-                email = f'alice.{uuid.uuid4().hex[:8]}@example.com'
-                raw_pw = 'SecurePass123'
-                reg_resp = unauth.post('/api/auth/register', json={
-                    'fullName': 'Alice Smith',
-                    'email': email,
-                    'password': raw_pw,
-                    'confirmPassword': raw_pw
-                })
-                self.assertEqual(reg_resp.status_code, 201, reg_resp.get_json())
-                stored = app_module.database.get_user_by_email(email)
-                self.assertIsNotNone(stored)
-                self.assertNotEqual(stored['password_hash'], raw_pw)
-
-                dup_resp = unauth.post('/api/auth/register', json={
-                    'fullName': 'Alice Clone',
-                    'email': email,
-                    'password': raw_pw,
-                    'confirmPassword': raw_pw
-                })
-                self.assertEqual(dup_resp.status_code, 409)
-
-                # 5. Authenticated access succeeds on protected page
-                with unauth.get('/') as home_resp:
-                    self.assertEqual(home_resp.status_code, 200)
-
-                # 6. Logout terminates the session and restores protection
-                logout_resp = unauth.post('/api/auth/logout')
-                self.assertEqual(logout_resp.status_code, 200)
-                with unauth.get('/api/auth/me') as me_after_logout:
-                    self.assertEqual(me_after_logout.status_code, 401)
-                with unauth.get('/') as home_after_logout:
-                    self.assertEqual(home_after_logout.status_code, 302)
-
-                # 7. Invalid login rejected; valid login with rememberMe restores access
-                bad_login = unauth.post('/api/auth/login', json={
-                    'email': email,
-                    'password': 'WrongPassword9',
-                    'rememberMe': False
-                })
-                self.assertEqual(bad_login.status_code, 401)
-
-                good_login = unauth.post('/api/auth/login', json={
-                    'email': email,
-                    'password': raw_pw,
-                    'rememberMe': True
-                })
-                self.assertEqual(good_login.status_code, 200, good_login.get_json())
-                with unauth.get('/api/auth/me') as me_after_login:
-                    self.assertEqual(me_after_login.status_code, 200)
-                    self.assertEqual(me_after_login.get_json()['user']['email'], email)
-                with unauth.get('/') as home_after_login:
-                    self.assertEqual(home_after_login.status_code, 200)
-
-    def test_30_login_redirect_and_rate_limit_hardening(self):
-        import tempfile
-        import uuid
-
-        from werkzeug.security import generate_password_hash
-
-        with tempfile.TemporaryDirectory() as tmpdir:
-            auth_db = os.path.join(tmpdir, 'auth_hardening.db')
-            with patch.object(app_module.database, 'DB_PATH', auth_db):
-                app_module.database.init_db()
-                email = f'hardened.{uuid.uuid4().hex[:8]}@example.com'
-                app_module.database.create_user(
-                    'Hardened User',
-                    email,
-                    generate_password_hash('SecurePass123')
-                )
-                client = app.test_client()
-
-                invalid_remember = client.post('/api/auth/login', json={
-                    'email': email,
-                    'password': 'SecurePass123',
-                    'rememberMe': 'false'
-                })
-                self.assertEqual(invalid_remember.status_code, 400)
-
-                for _attempt in range(app_module.auth.LOGIN_MAX_FAILURES):
-                    failed = client.post('/api/auth/login', json={
-                        'email': email,
-                        'password': 'WrongPassword9',
-                        'rememberMe': False
-                    })
-                    self.assertEqual(failed.status_code, 401)
-
-                locked = client.post('/api/auth/login', json={
-                    'email': email,
-                    'password': 'SecurePass123',
-                    'rememberMe': False
-                })
-                self.assertEqual(locked.status_code, 429)
-                self.assertEqual(locked.headers.get('Retry-After'), '900')
-
-        self.assertEqual(app_module.auth._safe_next_url('/\\evil.com'), '/')
-        self.assertEqual(app_module.auth._safe_next_url('/%5c%5cevil.com'), '/')
-        self.assertEqual(app_module.auth._safe_next_url('/safe?next=1'), '/safe?next=1')
+    def test_30_no_auth_routes_or_account_api(self):
+        client = app.test_client()
+        for path in (
+            '/api/auth/login',
+            '/api/auth/register',
+            '/api/auth/logout',
+            '/api/auth/me',
+            '/api/v2/account/export',
+        ):
+            self.assertEqual(client.get(path).status_code, 404)
 
 if __name__ == '__main__':
     unittest.main()

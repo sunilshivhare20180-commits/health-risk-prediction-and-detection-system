@@ -98,10 +98,10 @@ def get_public_ai_status(session_key_override=''):
     }
 
 
-def check_rate_limit(user_id):
+def check_rate_limit(identifier):
     """Enforce per-user sliding-window rate limit. Returns (allowed, retry_after_seconds)."""
     now = time.monotonic()
-    bucket = _USER_RATE_BUCKETS[str(user_id)]
+    bucket = _USER_RATE_BUCKETS[str(identifier)]
     while bucket and now - bucket[0] >= RATE_LIMIT_WINDOW_SECONDS:
         bucket.popleft()
     if len(bucket) >= RATE_LIMIT_MAX_REQUESTS:

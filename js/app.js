@@ -45,10 +45,8 @@ const App = {
     this.setupPrintActions();
     this.setupWhatIfSimulator();
     this.setupReportUpload();
-    this.setupGeminiKeyModal();
     this.setupVoiceAssistant();
     this.setupPWAInstall();
-    this.setupAuthSession();
     this.checkScannerStatus();
     this.renderHistory();
   },
@@ -2660,93 +2658,6 @@ const App = {
       }
     }
   },
-  setupGeminiKeyModal() {
-    const backdrop = document.getElementById('gemini-modal-backdrop');
-    const openBtn = document.getElementById('btn-open-gemini-modal');
-    const closeBtn = document.getElementById('btn-close-gemini-modal');
-    const form = document.getElementById('gemini-key-form');
-    const keyInput = document.getElementById('input-gemini-key');
-    const toggleBtn = document.getElementById('btn-toggle-key');
-    const resetBtn = document.getElementById('btn-clear-gemini-key');
-    const feedback = document.getElementById('gemini-key-feedback');
-
-    if (!backdrop || !openBtn) return;
-
-    const closeModal = () => {
-      backdrop.hidden = true;
-      if (feedback) feedback.hidden = true;
-      openBtn.focus();
-    };
-
-    openBtn.addEventListener('click', () => {
-      backdrop.hidden = false;
-      this.checkScannerStatus();
-      keyInput?.focus();
-    });
-    closeBtn?.addEventListener('click', closeModal);
-    backdrop.addEventListener('click', event => {
-      if (event.target === backdrop) closeModal();
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !backdrop.hidden) closeModal();
-    });
-
-    toggleBtn?.addEventListener('click', () => {
-      if (!keyInput) return;
-      const reveal = keyInput.type === 'password';
-      keyInput.type = reveal ? 'text' : 'password';
-      toggleBtn.setAttribute('aria-pressed', String(reveal));
-      toggleBtn.textContent = reveal ? 'Hide' : 'Show';
-    });
-
-    const showFeedback = (message, kind) => {
-      if (!feedback) return;
-      feedback.textContent = message;
-      feedback.className = `gemini-key-feedback ${kind}`;
-      feedback.hidden = false;
-    };
-
-    form?.addEventListener('submit', async event => {
-      event.preventDefault();
-      const key = keyInput?.value.trim() || '';
-      if (!key) {
-        showFeedback('Enter your Google AI key first.', 'error');
-        keyInput?.focus();
-        return;
-      }
-      const submitBtn = form.querySelector('[type="submit"]');
-      if (submitBtn) submitBtn.disabled = true;
-      try {
-        const status = await HealthAPI.setGeminiKey(key);
-        if (keyInput) keyInput.value = '';
-        showFeedback(status.configured
-          ? 'Your key is being used for this run. It is not saved in this browser or in the project files.'
-          : 'No key is set up.', 'success');
-        await this.checkScannerStatus();
-      } catch (error) {
-        showFeedback(error.message || 'The key could not be saved for this run.', 'error');
-      } finally {
-        if (submitBtn) submitBtn.disabled = false;
-      }
-    });
-
-    resetBtn?.addEventListener('click', async () => {
-      resetBtn.disabled = true;
-      try {
-        const status = await HealthAPI.setGeminiKey('');
-        if (keyInput) keyInput.value = '';
-        showFeedback(status.configured
-          ? 'Using the key already set up for the website.'
-          : 'The key was removed. Report reading is not set up.', 'success');
-        await this.checkScannerStatus();
-      } catch (error) {
-        showFeedback(error.message || 'The key could not be removed.', 'error');
-      } finally {
-        resetBtn.disabled = false;
-      }
-    });
-  },
-
   async processUploadedReport(file) {
     if (!window.ReportParser) return;
 
@@ -3050,19 +2961,6 @@ const App = {
     }
   },
 
-  setupAuthSession() {
-    const logoutBtn = document.getElementById('btn-logout');
-    if (!logoutBtn) return;
-
-    logoutBtn.addEventListener('click', async () => {
-      logoutBtn.disabled = true;
-      try {
-        await fetch('/api/auth/logout', { method: 'POST' });
-      } finally {
-        window.location.assign('/login');
-      }
-    });
-  },
 
   clearUploadedReport() {
     const statusCard = document.getElementById('upload-status-card');

@@ -1,7 +1,7 @@
 """Privacy-preserving audit logging.
 
-Records security-relevant events (auth outcomes, verification requests, account
-changes) to a local log file. By design it does NOT log API keys, full medical
+Records security-relevant public verification and service events to a local log
+file. By design it does NOT log API keys, full medical
 reports, assessment readings, or other sensitive personal/health data. Free-text
 is truncated/redacted; identifiers are hashed.
 """
