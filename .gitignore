@@ -8,6 +8,6 @@ visualizations/
 .venv/
 venv/
 .flask_secret
-private_uploads/
+uploads/
 audit.log
 eval_report.json

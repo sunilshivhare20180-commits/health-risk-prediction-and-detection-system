@@ -24,8 +24,8 @@ def resolve_upload_root():
         return os.path.abspath(custom)
     is_vercel = bool(os.environ.get('VERCEL') or os.environ.get('VERCEL_ENV'))
     if is_vercel or not os.access(BASE_DIR, os.W_OK):
-        return os.path.join(tempfile.gettempdir(), 'healthpulse_private_uploads')
-    return os.path.join(BASE_DIR, 'private_uploads')
+        return os.path.join(tempfile.gettempdir(), 'healthpulse_uploads')
+    return os.path.join(BASE_DIR, 'uploads')
 
 
 def validate_uploaded_file(filename, file_bytes):
@@ -81,8 +81,8 @@ def save_anonymous_upload(filename, ext, file_bytes):
     return report_id, full_path
 
 
-def remove_private_file(stored_path):
-    """Safely remove a stored private upload file if it exists."""
+def remove_upload(stored_path):
+    """Safely remove a stored upload file if it exists."""
     if not stored_path:
         return
     try:

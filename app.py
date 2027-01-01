@@ -1595,29 +1595,11 @@ def v2_list_specialists():
 
 @app.route('/api/v2/dashboard', methods=['GET'])
 def v2_dashboard():
-    profile = {
-        'age_group': '',
-        'sex': '',
-        'allergies': '',
-        'dietary_preference': '',
-        'save_conversations': True,
-        'preferred_voice': '',
-        'updated_at': None,
-    }
-    convs = []
-    reports = []
-    assessments = []
     return jsonify({
-        'user': {
-            'id': 0,
-            'fullName': 'Guest User',
-            'email': 'guest@example.com',
-        },
-        'profile': profile,
         'aiStatus': ai_service.get_public_ai_status(),
-        'recentConversations': convs,
-        'recentReports': reports,
-        'recentAssessments': assessments,
+        'recentConversations': [],
+        'recentReports': [],
+        'recentAssessments': [],
         'stats': {
             'conversationCount': 0,
             'reportCount': 0,
@@ -1663,26 +1645,16 @@ def v2_conversations():
     if request.method == 'DELETE':
         return jsonify({'deleted': 'all'})
 
-    payload = request.get_json(silent=True) or {}
-    spec_id = payload.get('specialistId', specialists.DEFAULT_SPECIALIST_ID)
-    if not specialists.get_specialist(spec_id):
-        return jsonify({'error': 'Select a valid AI specialist.'}), 400
-
     return jsonify({
-        'conversation': {
-            'conversation_id': 'GUEST-CONV',
-            'specialist_id': spec_id,
-            'title': 'Guest Chat',
-            'created_at': datetime.now().isoformat()
-        }
-    }), 201
+        'error': 'Conversation history is stored locally in this browser.'
+    }), 400
 
 
 @app.route('/api/v2/conversations/<conversation_id>', methods=['GET', 'DELETE'])
 def v2_conversation_detail(conversation_id):
     if request.method == 'DELETE':
-        return jsonify({'deleted': conversation_id})
-    return jsonify({'error': 'Conversation history not available in guest mode.'}), 404
+        return jsonify({'deleted': 'local-only'})
+    return jsonify({'error': 'Conversation history is stored locally in this browser.'}), 404
 
 
 def _handle_chat_turn(payload):
@@ -1723,7 +1695,7 @@ def _handle_chat_turn(payload):
         return None, (jsonify({'error': str(exc)}), 502)
 
     return {
-        'conversationId': 'GUEST-CONV',
+        'conversationId': None,
         'specialistId': spec_id,
         'reply': result['reply'],
         'urgency': result['urgency'],
@@ -1832,7 +1804,7 @@ def v2_reports():
 
     return jsonify({
         'report': {
-            'report_id': 'GUEST-REPORT',
+            'report_id': f'RPT-{uuid4().hex[:12]}',
             'filename': safe_name,
             'mime_type': mime_type,
             'file_size': len(file_bytes),
@@ -1847,7 +1819,7 @@ def v2_reports():
 def v2_report_detail(report_id):
     if request.method == 'DELETE':
         return jsonify({'deleted': report_id})
-    return jsonify({'error': 'Report storage not available for guest sessions.'}), 404
+    return jsonify({'error': 'Report history is stored locally in this browser.'}), 404
 
 
 @app.route('/api/v2/reports/<report_id>/explain', methods=['POST'])

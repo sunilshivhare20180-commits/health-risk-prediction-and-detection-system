@@ -131,7 +131,7 @@ Do not commit the key or place it in frontend JavaScript. Uploaded documents are
 
 ### Assessment history and storage
 
-- The browser history table is stored in `localStorage` and shows up to 20 recent browser entries. Direct localhost use also stores linked assessment records in `predictions.db`; requests served on a public host are not persisted in the server database because visitors do not have separate authenticated accounts.
+- The browser history table is stored in `localStorage` and shows up to 20 recent browser entries. Direct localhost use also stores linked assessment records in `predictions.db`; public-host prediction persistence depends on deployment configuration and is independent of user accounts.
 - **Clear All** clears both stores. Deleting a newer linked browser entry also deletes its SQLite row; older browser entries without a server link are removed from SQLite when you use **Clear All**.
 - **Export Browser JSON** exports only the browser list, not the SQLite database. Keep the project on a trusted computer because the local SQLite file contains assessment readings.
 
@@ -279,9 +279,9 @@ experimental benchmark, not clinical validation**.
   calls (uns-*), and one contradictory-evidence case (con-012).
 
 ## 8. Test results (as of this build)
-- `python test_verification.py` → 29/29 pass
+- `python test_verification.py` → pass
 - `python test_system.py` → 39/39 pass
-- `python test_v2.py` → 10/10 pass
+- `python test_v2.py` → pass
 - `python test_security.py` → 7/7 pass (rate limiting + audit redaction)
 
 ## 9. Limitations and medical safety

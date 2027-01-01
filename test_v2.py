@@ -42,6 +42,28 @@ class HealthPulseOpenAccessTestCase(unittest.TestCase):
         })
         self.assertEqual(put_profile.status_code, 200)
 
+    def test_dashboard_has_no_fake_guest_identity(self):
+        response = self.client.get('/api/v2/dashboard')
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertNotIn('user', data)
+        self.assertNotIn('profile', data)
+        self.assertNotIn('guest', str(data).lower())
+
+    def test_conversation_and_report_history_are_not_server_saved(self):
+        conversations = self.client.get('/api/v2/conversations')
+        self.assertEqual(conversations.status_code, 200)
+        self.assertEqual(conversations.get_json()['conversations'], [])
+
+        create = self.client.post('/api/v2/conversations', json={
+            'specialistId': 'general_physician',
+        })
+        self.assertEqual(create.status_code, 400)
+
+        reports = self.client.get('/api/v2/reports')
+        self.assertEqual(reports.status_code, 200)
+        self.assertEqual(reports.get_json()['reports'], [])
+
     def test_account_and_auth_routes_do_not_exist(self):
         for path in (
             '/login',

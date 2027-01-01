@@ -42,3 +42,14 @@ The claim-level verification engine remains implemented and public:
 - SQLite is the local fallback.
 - Authentication must not be reintroduced unless a separate requirement is
   explicitly approved.
+
+## Open-Access Consistency Fixes
+
+- Removed fake guest identity fields from dashboard and open-access API payloads.
+- Conversation and report history now use browser-local storage with no server
+  account or ownership behavior.
+- Removed account-private wording from report UI and documentation.
+- Removed account-scoped upload helper naming and private upload directories.
+- Improved Redis REST command argument encoding.
+- Added regressions for public dashboard payloads, absent server history,
+  Redis special-character data, delete/clear behavior, and absent auth routes.

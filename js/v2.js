@@ -1,7 +1,7 @@
 /**
  * HealthPulse AI 2.0 Frontend Controller
  * Manages Dashboard, 8 AI Health Specialists, Streaming AI Doctor Chat,
- * Voice Assistant (STT + TTS), Private Medical Reports Vault,
+ * Voice Assistant (STT + TTS), local medical report analysis,
  * Conversation History, and User Profile/Settings.
  */
 
@@ -38,6 +38,60 @@ const HealthPulseV2 = {
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  },
+
+  getLocalConversations() {
+    try {
+      const value = JSON.parse(localStorage.getItem('healthpulse_conversations') || '[]');
+      return Array.isArray(value) ? value : [];
+    } catch (_) {
+      return [];
+    }
+  },
+
+  saveLocalConversations(conversations) {
+    localStorage.setItem('healthpulse_conversations', JSON.stringify(
+      conversations.slice(0, 100)
+    ));
+  },
+
+  getLocalReports() {
+    try {
+      const value = JSON.parse(localStorage.getItem('healthpulse_reports') || '[]');
+      return Array.isArray(value) ? value : [];
+    } catch (_) {
+      return [];
+    }
+  },
+
+  saveLocalReports(reports) {
+    localStorage.setItem('healthpulse_reports', JSON.stringify(reports.slice(0, 30)));
+  },
+
+  ensureLocalConversation() {
+    if (!this.activeConversationId) {
+      this.activeConversationId = `CONV-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+    const conversations = this.getLocalConversations();
+    let conversation = conversations.find(c => c.conversation_id === this.activeConversationId);
+    if (!conversation) {
+      conversation = {
+        conversation_id: this.activeConversationId,
+        specialist_id: this.activeSpecialistId,
+        title: 'AI consultation',
+        urgency: 'routine',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        messages: [],
+      };
+      conversations.unshift(conversation);
+    }
+    conversation.specialist_id = this.activeSpecialistId;
+    conversation.updated_at = new Date().toISOString();
+    conversation.messages = this.activeMessages;
+    conversation.message_count = this.activeMessages.length;
+    this.saveLocalConversations(conversations);
+    return conversation;
   },
 
   renderMarkdownSafe(raw) {
@@ -268,20 +322,20 @@ const HealthPulseV2 = {
       const data = await this.apiJson('/api/v2/dashboard');
       this.updateAiModeBadge(data.aiStatus);
       const nameEl = document.getElementById('v2-dash-welcome');
-      if (nameEl) {
-        const first = (data.user?.fullName || 'there').split(' ')[0];
-        nameEl.textContent = `Welcome back, ${first}`;
-      }
+      if (nameEl) nameEl.textContent = 'Welcome';
       const stats = data.stats || {};
+      const conversations = this.getLocalConversations();
+      const reports = this.getLocalReports();
+      const assessments = window.HealthAPI?.getHistory?.() || [];
       const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val ?? 0); };
       setText('v2-stat-specialists', stats.specialistCount ?? 8);
-      setText('v2-stat-convs', stats.conversationCount ?? 0);
-      setText('v2-stat-assessments', stats.assessmentCount ?? 0);
-      setText('v2-stat-reports', stats.reportCount ?? 0);
+      setText('v2-stat-convs', conversations.length);
+      setText('v2-stat-assessments', assessments.length);
+      setText('v2-stat-reports', reports.length);
 
       const convList = document.getElementById('v2-dash-recent-convs');
       if (convList) {
-        const convs = data.recentConversations || [];
+        const convs = conversations;
         convList.innerHTML = convs.length
           ? convs.slice(0, 4).map(c => `
             <li class="v2-activity-item">
@@ -301,22 +355,22 @@ const HealthPulseV2 = {
 
       const assessList = document.getElementById('v2-dash-recent-assessments');
       if (assessList) {
-        const items = data.recentAssessments || [];
+        const items = assessments;
         assessList.innerHTML = items.length
           ? items.slice(0, 4).map(a => `
             <li class="v2-activity-item">
               <div>
-                <strong>${this.escapeHtml(a.condition_title)}</strong>
-                <small>${this.escapeHtml(a.created_at)} · ${this.escapeHtml(a.risk_level)}</small>
+                <strong>${this.escapeHtml(a.conditionTitle || a.condition_title || 'Health assessment')}</strong>
+                <small>${this.escapeHtml(a.createdAt || a.created_at || '')} · ${this.escapeHtml(a.riskLevel || a.risk_level || '')}</small>
               </div>
-              <span class="v2-urgency-badge ${a.risk_score >= 65 ? 'urgent' : 'routine'}">${a.risk_score}/100</span>
+              <span class="v2-urgency-badge ${Number(a.riskScore ?? a.risk_score) >= 65 ? 'urgent' : 'routine'}">${a.riskScore ?? a.risk_score}/100</span>
             </li>`).join('')
           : '<li class="v2-empty-inline">No ML risk assessments saved yet.</li>';
       }
 
       const reportList = document.getElementById('v2-dash-recent-reports');
       if (reportList) {
-        const reps = data.recentReports || [];
+        const reps = reports;
         reportList.innerHTML = reps.length
           ? reps.slice(0, 4).map(r => `
             <li class="v2-activity-item">
@@ -385,58 +439,52 @@ const HealthPulseV2 = {
   async loadChatSidebarConversations() {
     const list = document.getElementById('v2-chat-conv-list');
     if (!list) return;
-    try {
-      const data = await this.apiJson(`/api/v2/conversations?specialistId=${encodeURIComponent(this.activeSpecialistId)}`);
-      const convs = data.conversations || [];
-      list.innerHTML = convs.length
-        ? convs.map(c => `
-          <li>
-            <button type="button" class="v2-conv-item ${c.conversation_id === this.activeConversationId ? 'active' : ''}"
-              data-cid="${this.escapeHtml(c.conversation_id)}">
-              ${this.escapeHtml(c.title)}
-              <small>${c.message_count || 0} messages · ${this.escapeHtml(c.urgency || 'routine')}</small>
-            </button>
-          </li>`).join('')
-        : '<li class="v2-empty-inline">No saved chats for this specialist.</li>';
-      list.querySelectorAll('[data-cid]').forEach((btn) => {
-        btn.addEventListener('click', () => this.openConversation(btn.getAttribute('data-cid'), this.activeSpecialistId));
-      });
-    } catch (_err) {
-      list.innerHTML = '<li class="v2-empty-inline">Could not load history.</li>';
-    }
+    const convs = this.getLocalConversations().filter(
+      c => c.specialist_id === this.activeSpecialistId
+    );
+    list.innerHTML = convs.length
+      ? convs.map(c => `
+        <li>
+          <button type="button" class="v2-conv-item ${c.conversation_id === this.activeConversationId ? 'active' : ''}"
+            data-cid="${this.escapeHtml(c.conversation_id)}">
+            ${this.escapeHtml(c.title)}
+            <small>${c.message_count || c.messages?.length || 0} messages · ${this.escapeHtml(c.urgency || 'routine')}</small>
+          </button>
+        </li>`).join('')
+      : '<li class="v2-empty-inline">No local chats for this specialist.</li>';
+    list.querySelectorAll('[data-cid]').forEach((btn) => {
+      btn.addEventListener('click', () => this.openConversation(btn.getAttribute('data-cid'), this.activeSpecialistId));
+    });
   },
 
   async openConversation(conversationId, specialistId) {
-    try {
-      if (specialistId && specialistId !== this.activeSpecialistId) {
-        this.activeSpecialistId = specialistId;
-        const sel = document.getElementById('v2-chat-specialist-select');
-        if (sel) sel.value = specialistId;
-        this.updateActiveSpecialistHeader();
-      }
-      const data = await this.apiJson(`/api/v2/conversations/${encodeURIComponent(conversationId)}`);
-      this.activeConversationId = conversationId;
-      this.activeMessages = data.messages || [];
-      this.hideSafetyBanner();
-      this.renderChatMessages();
-      this.switchToTab('ai-doctor');
-      this.loadChatSidebarConversations();
-    } catch (err) {
-      alert(err.message);
+    if (specialistId && specialistId !== this.activeSpecialistId) {
+      this.activeSpecialistId = specialistId;
+      const sel = document.getElementById('v2-chat-specialist-select');
+      if (sel) sel.value = specialistId;
+      this.updateActiveSpecialistHeader();
     }
+    const conversation = this.getLocalConversations().find(c => c.conversation_id === conversationId);
+    if (!conversation) {
+      alert('This local conversation is no longer available.');
+      return;
+    }
+    this.activeConversationId = conversationId;
+    this.activeMessages = conversation.messages || [];
+    this.hideSafetyBanner();
+    this.renderChatMessages();
+    this.switchToTab('ai-doctor');
+    this.loadChatSidebarConversations();
   },
 
   async clearCurrentSpecialistConversations() {
-    if (!confirm('Clear all saved conversations for this specialist?')) return;
-    try {
-      await this.apiJson(`/api/v2/conversations?specialistId=${encodeURIComponent(this.activeSpecialistId)}`, {
-        method: 'DELETE',
-      });
-      this.startNewConversation();
-      this.loadChatSidebarConversations();
-    } catch (err) {
-      alert(err.message);
-    }
+    if (!confirm('Clear all locally saved conversations for this specialist?')) return;
+    const remaining = this.getLocalConversations().filter(
+      c => c.specialist_id !== this.activeSpecialistId
+    );
+    this.saveLocalConversations(remaining);
+    this.startNewConversation();
+    this.loadChatSidebarConversations();
   },
 
   showSafetyBanner(text, urgency) {
@@ -524,6 +572,7 @@ const HealthPulseV2 = {
     this.isSending = true;
     this.lastUserMessage = message;
     this.activeMessages.push({ role: 'user', content: message, created_at: new Date().toISOString() });
+    this.ensureLocalConversation();
     this.renderChatMessages();
 
     const container = document.getElementById('v2-chat-messages');
@@ -578,7 +627,6 @@ const HealthPulseV2 = {
       }
 
       if (finalResult) {
-        if (finalResult.conversationId) this.activeConversationId = finalResult.conversationId;
         this.showSafetyBanner(finalResult.safetyBanner, finalResult.urgency);
         this.activeMessages.push({
           role: 'assistant',
@@ -588,6 +636,12 @@ const HealthPulseV2 = {
           created_at: new Date().toISOString(),
         });
         this.lastSpokenText = finalResult.reply;
+        const conversation = this.ensureLocalConversation();
+        if (conversation.title === 'AI consultation' && message) {
+          conversation.title = message.slice(0, 55) + (message.length > 55 ? '...' : '');
+          const conversations = this.getLocalConversations();
+          this.saveLocalConversations(conversations);
+        }
       }
       this.renderChatMessages();
       this.loadChatSidebarConversations();
@@ -600,6 +654,7 @@ const HealthPulseV2 = {
         mode: 'error',
         created_at: new Date().toISOString(),
       });
+      this.ensureLocalConversation();
       this.renderChatMessages();
     } finally {
       this.isSending = false;
@@ -779,32 +834,27 @@ const HealthPulseV2 = {
   async loadReports() {
     const grid = document.getElementById('v2-reports-list');
     if (!grid) return;
-    try {
-      const data = await this.apiJson('/api/v2/reports');
-      const reports = data.reports || [];
-      grid.innerHTML = reports.length
-        ? reports.map(r => `
-          <article class="v2-card">
-            <div class="v2-card-header">
-              <h3>📄 ${this.escapeHtml(r.filename)}</h3>
-              <span class="v2-spec-badge">${Math.max(1, Math.round((r.file_size || 0) / 1024))} KB</span>
-            </div>
-            <p style="font-size:0.84rem;color:var(--v2-muted);margin:0 0 12px">${this.escapeHtml(r.summary || 'Uploaded securely (private storage).')}</p>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn btn-sm btn-primary" data-explain-report="${this.escapeHtml(r.report_id)}">Explain with AI</button>
-              <button type="button" class="btn btn-sm btn-secondary" data-delete-report="${this.escapeHtml(r.report_id)}">Delete</button>
-            </div>
-          </article>`).join('')
-        : '<p class="v2-empty-inline">No private medical reports uploaded yet.</p>';
-      grid.querySelectorAll('[data-explain-report]').forEach((btn) => {
-        btn.addEventListener('click', () => this.explainReport(btn.getAttribute('data-explain-report')));
-      });
-      grid.querySelectorAll('[data-delete-report]').forEach((btn) => {
-        btn.addEventListener('click', () => this.deleteReport(btn.getAttribute('data-delete-report')));
-      });
-    } catch (err) {
-      grid.innerHTML = `<p class="v2-empty-inline">${this.escapeHtml(err.message)}</p>`;
-    }
+    const reports = this.getLocalReports();
+    grid.innerHTML = reports.length
+      ? reports.map(r => `
+        <article class="v2-card">
+          <div class="v2-card-header">
+            <h3>📄 ${this.escapeHtml(r.filename)}</h3>
+            <span class="v2-spec-badge">${Math.max(1, Math.round((r.file_size || 0) / 1024))} KB</span>
+          </div>
+          <p style="font-size:0.84rem;color:var(--v2-muted);margin:0 0 12px">${this.escapeHtml(r.summary || 'Stored locally in this browser for this session.')}</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-sm btn-primary" data-explain-report="${this.escapeHtml(r.report_id)}">Explain with AI</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-delete-report="${this.escapeHtml(r.report_id)}">Delete</button>
+          </div>
+        </article>`).join('')
+      : '<p class="v2-empty-inline">No local medical reports uploaded yet.</p>';
+    grid.querySelectorAll('[data-explain-report]').forEach((btn) => {
+      btn.addEventListener('click', () => this.explainReport(btn.getAttribute('data-explain-report')));
+    });
+    grid.querySelectorAll('[data-delete-report]').forEach((btn) => {
+      btn.addEventListener('click', () => this.deleteReport(btn.getAttribute('data-delete-report')));
+    });
   },
 
   async uploadReport() {
@@ -817,10 +867,16 @@ const HealthPulseV2 = {
     }
     const fd = new FormData();
     fd.append('file', file);
-    if (statusEl) statusEl.textContent = 'Validating and uploading privately…';
+    if (statusEl) statusEl.textContent = 'Validating and processing locally…';
     try {
-      await this.apiJson('/api/v2/reports', { method: 'POST', body: fd });
-      if (statusEl) statusEl.textContent = 'Report uploaded securely.';
+      const data = await this.apiJson('/api/v2/reports', { method: 'POST', body: fd });
+      const reports = this.getLocalReports();
+      reports.unshift({
+        ...(data.report || {}),
+        extracted_text: data.report?.extracted_text || '',
+      });
+      this.saveLocalReports(reports);
+      if (statusEl) statusEl.textContent = 'Report processed. Metadata and extracted text are stored locally in this browser.';
       if (fileInput) fileInput.value = '';
       this.loadReports();
     } catch (err) {
@@ -829,13 +885,21 @@ const HealthPulseV2 = {
   },
 
   async explainReport(reportId) {
+    const report = this.getLocalReports().find(r => r.report_id === reportId);
     const box = document.getElementById('v2-report-explanation-box');
     if (box) {
       box.hidden = false;
       box.innerHTML = 'Analyzing report with AI Medical Report Explainer…';
     }
     try {
-      const res = await this.apiJson(`/api/v2/reports/${encodeURIComponent(reportId)}/explain`, { method: 'POST' });
+      const res = await this.apiJson(`/api/v2/reports/${encodeURIComponent(reportId)}/explain`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: report?.extracted_text || '',
+          filename: report?.filename || 'report.pdf',
+        }),
+      });
       if (box) box.innerHTML = `<h3>AI Report Explanation: ${this.escapeHtml(res.filename)}</h3>${this.renderMarkdownSafe(res.reply)}`;
     } catch (err) {
       if (box) box.textContent = err.message;
@@ -843,13 +907,10 @@ const HealthPulseV2 = {
   },
 
   async deleteReport(reportId) {
-    if (!confirm('Delete this medical report permanently?')) return;
-    try {
-      await this.apiJson(`/api/v2/reports/${encodeURIComponent(reportId)}`, { method: 'DELETE' });
-      this.loadReports();
-    } catch (err) {
-      alert(err.message);
-    }
+    if (!confirm('Delete this local medical report record?')) return;
+    const remaining = this.getLocalReports().filter(r => r.report_id !== reportId);
+    this.saveLocalReports(remaining);
+    this.loadReports();
   },
 
   // ---------------- CONVERSATION HISTORY PAGE ----------------
@@ -857,40 +918,38 @@ const HealthPulseV2 = {
     const list = document.getElementById('v2-conv-history-list');
     const filter = document.getElementById('v2-conv-history-filter')?.value || '';
     if (!list) return;
-    try {
-      const url = filter ? `/api/v2/conversations?specialistId=${encodeURIComponent(filter)}` : '/api/v2/conversations';
-      const data = await this.apiJson(url);
-      const convs = data.conversations || [];
-      list.innerHTML = convs.length
-        ? convs.map(c => `
-          <li class="v2-activity-item">
-            <div>
-              <strong>${this.escapeHtml(c.title)}</strong>
-              <small>${this.escapeHtml(c.specialist_id.replace(/_/g, ' '))} · ${c.message_count || 0} messages · <span class="v2-urgency-badge ${this.escapeHtml(c.urgency || 'routine')}">${this.escapeHtml(c.urgency || 'routine')}</span></small>
-            </div>
-            <div style="display:flex;gap:8px">
-              <button type="button" class="btn btn-sm btn-primary" data-resume-conv="${this.escapeHtml(c.conversation_id)}" data-resume-spec="${this.escapeHtml(c.specialist_id)}">Resume</button>
-              <button type="button" class="btn btn-sm btn-secondary" data-del-conv="${this.escapeHtml(c.conversation_id)}">Delete</button>
-            </div>
-          </li>`).join('')
-        : '<li class="v2-empty-inline">No saved conversations found.</li>';
-      list.querySelectorAll('[data-resume-conv]').forEach((btn) => {
-        btn.addEventListener('click', () => this.openConversation(btn.getAttribute('data-resume-conv'), btn.getAttribute('data-resume-spec')));
+    let convs = this.getLocalConversations();
+    if (filter) convs = convs.filter(c => c.specialist_id === filter);
+    list.innerHTML = convs.length
+      ? convs.map(c => `
+        <li class="v2-activity-item">
+          <div>
+            <strong>${this.escapeHtml(c.title)}</strong>
+            <small>${this.escapeHtml(c.specialist_id.replace(/_/g, ' '))} · ${c.message_count || c.messages?.length || 0} messages · <span class="v2-urgency-badge ${this.escapeHtml(c.urgency || 'routine')}">${this.escapeHtml(c.urgency || 'routine')}</span></small>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn btn-sm btn-primary" data-resume-conv="${this.escapeHtml(c.conversation_id)}" data-resume-spec="${this.escapeHtml(c.specialist_id)}">Resume</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-del-conv="${this.escapeHtml(c.conversation_id)}">Delete</button>
+          </div>
+        </li>`).join('')
+      : '<li class="v2-empty-inline">No local conversations found.</li>';
+    list.querySelectorAll('[data-resume-conv]').forEach((btn) => {
+      btn.addEventListener('click', () => this.openConversation(btn.getAttribute('data-resume-conv'), btn.getAttribute('data-resume-spec')));
+    });
+    list.querySelectorAll('[data-del-conv]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const conversationId = btn.getAttribute('data-del-conv');
+        this.saveLocalConversations(
+          this.getLocalConversations().filter(c => c.conversation_id !== conversationId)
+        );
+        this.loadAllConversationsPage();
       });
-      list.querySelectorAll('[data-del-conv]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          await this.apiJson(`/api/v2/conversations/${encodeURIComponent(btn.getAttribute('data-del-conv'))}`, { method: 'DELETE' });
-          this.loadAllConversationsPage();
-        });
-      });
-    } catch (err) {
-      list.innerHTML = `<li class="v2-empty-inline">${this.escapeHtml(err.message)}</li>`;
-    }
+    });
   },
 
   async clearAllConversations() {
-    if (!confirm('Delete ALL saved AI conversations?')) return;
-    await this.apiJson('/api/v2/conversations', { method: 'DELETE' });
+    if (!confirm('Delete ALL locally saved AI conversations?')) return;
+    this.saveLocalConversations([]);
     this.startNewConversation();
     this.loadAllConversationsPage();
   },

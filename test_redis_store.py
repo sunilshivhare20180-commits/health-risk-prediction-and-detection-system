@@ -26,6 +26,26 @@ class RedisHealthDatabaseTestCase(unittest.TestCase):
         self.db.clear_all_predictions()
         self.assertEqual(self.db.get_all_predictions(limit=10), [])
 
+    def test_prediction_json_with_special_characters(self):
+        self.db.save_prediction(
+            'r-special', 'heart', 'Heart / Cardiac',
+            40, 'Moderate', 0.75, 'Chest pain & stress',
+            {'note': 'é & # / ?'}, {'detail': 'A/B C+D'},
+        )
+        row = self.db.get_all_predictions(limit=1)[0]
+        self.assertEqual(row['record_id'], 'r-special')
+        self.assertEqual(row['condition_title'], 'Heart / Cardiac')
+
+    def test_delete_missing_record_and_clear(self):
+        self.db.save_prediction(
+            'r1', 'heart', 'Heart', 40, 'Moderate',
+            0.7, 'factor', {}, {},
+        )
+        self.assertFalse(self.db.delete_prediction('missing'))
+        self.assertEqual(len(self.db.get_all_predictions(limit=10)), 1)
+        self.db.clear_all_predictions()
+        self.assertEqual(self.db.get_all_predictions(limit=10), [])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -6,6 +6,7 @@ import json
 import os
 import urllib.request
 from datetime import datetime
+from urllib.parse import quote
 
 
 class InMemoryRedis:
@@ -44,7 +45,8 @@ class _RedisRestClient:
         self.token = token
 
     def _command(self, command, *args):
-        url = '/'.join([self.url] + [str(command)] + [str(arg).replace('/', '%2F') for arg in args])
+        encoded_args = [quote(str(arg), safe='') for arg in args]
+        url = '/'.join([self.url, quote(str(command), safe='')] + encoded_args)
         req = urllib.request.Request(
             url,
             headers={'Authorization': f'Bearer {self.token}'},

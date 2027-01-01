@@ -603,7 +603,6 @@ class HealthSystemTestCase(unittest.TestCase):
             }]
         }
         with patch.dict(os.environ, {'GEMINI_API_KEY': 'test-key'}), \
-             patch.dict(app_module.app.config, {'GEMINI_SESSION_API_KEY': ''}), \
              patch.object(app_module.urllib.request, 'urlopen') as urlopen:
             urlopen.return_value.__enter__.return_value.read.return_value = json.dumps(
                 response_payload
@@ -809,8 +808,10 @@ class HealthSystemTestCase(unittest.TestCase):
 
     def test_29_open_access_pages_and_api(self):
         client = app.test_client()
-        self.assertEqual(client.get('/').status_code, 200)
-        self.assertEqual(client.get('/index.html').status_code, 200)
+        with client.get('/') as response:
+            self.assertEqual(response.status_code, 200)
+        with client.get('/index.html') as response:
+            self.assertEqual(response.status_code, 200)
         self.assertEqual(client.get('/login').status_code, 404)
         self.assertEqual(client.get('/register').status_code, 404)
         response = client.post('/api/predict', json={
